@@ -419,6 +419,15 @@ export async function inicializarColumnas() {
           console.log('✅ Columna url_foto ya existe en solicitud_tramite');
         }
 
+        const columnaBoletaExiste = await queryRunner.hasColumn('solicitud_tramite', 'url_boleta_vacaciones');
+        if (!columnaBoletaExiste) {
+          console.log('⚠️ Agregando columna url_boleta_vacaciones a solicitud_tramite...');
+          await queryRunner.query(`ALTER TABLE solicitud_tramite ADD COLUMN url_boleta_vacaciones VARCHAR(255) NULL`);
+          console.log('✅ Columna url_boleta_vacaciones agregada exitosamente');
+        } else {
+          console.log('✅ Columna url_boleta_vacaciones ya existe en solicitud_tramite');
+        }
+
         // Restricción CHECK vieja sobre la columna 'tipo' (de cuando solo existían
         // vacaciones/ausencia/cambio_jornada) que bloquea los tipos de trámite
         // nuevos (permiso_personal, enfermedad, etc.). La columna ya es un

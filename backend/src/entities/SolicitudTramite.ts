@@ -61,6 +61,11 @@ export class SolicitudTramite {
   @Column({ name: 'url_foto', nullable: true })
   url_foto?: string;
 
+  // Boleta/comprobante de pago que RRHH sube una vez aprobada la solicitud de
+  // vacaciones (distinto de url_foto, que es el comprobante que sube el propio colaborador)
+  @Column({ name: 'url_boleta_vacaciones', nullable: true })
+  url_boleta_vacaciones?: string;
+
   @Column({ type: 'text', nullable: true })
   observacion_admin?: string;
 

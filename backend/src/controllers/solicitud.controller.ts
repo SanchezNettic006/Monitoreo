@@ -180,6 +180,39 @@ export class SolicitudController {
   }
 
   /**
+   * POST /api/solicitudes/:id/boleta
+   * RRHH sube/reemplaza la boleta de pago de una solicitud de vacaciones ya
+   * aprobada (admin: cualquiera; líder: solo su departamento)
+   */
+  async subirBoletaVacaciones(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+
+      if (!req.file) {
+        return res.status(400).json({
+          exitoso: false,
+          mensaje: 'Debes adjuntar el archivo de la boleta',
+        });
+      }
+
+      const url_boleta_vacaciones = `/uploads/${req.file.filename}`;
+
+      const solicitud = await solicitudService.subirBoletaVacaciones(
+        parseInt(id, 10),
+        url_boleta_vacaciones,
+        req.departamentoId,
+      );
+
+      return res.status(200).json({
+        exitoso: true,
+        data: solicitud,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * PATCH /api/solicitudes/:id/estado
    * Cambiar estado de una solicitud (admin: cualquiera; líder: solo su departamento)
    */

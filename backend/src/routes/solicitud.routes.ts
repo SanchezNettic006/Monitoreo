@@ -6,7 +6,7 @@ import {
   liderOAdminMiddleware,
   cargarDepartamentoLider,
 } from '@middleware/auth.middleware';
-import { uploadFoto } from '@utils/upload';
+import { uploadDocumento } from '@utils/upload';
 
 const router = Router();
 const controller = new SolicitudController();
@@ -15,7 +15,7 @@ const controller = new SolicitudController();
 router.use(authMiddleware);
 
 // Crear solicitud (foto opcional/obligatoria según el tipo, ver controller)
-router.post('/crear', uploadFoto.single('foto'), (req, res, next) => controller.crear(req, res, next));
+router.post('/crear', uploadDocumento.single('foto'), (req, res, next) => controller.crear(req, res, next));
 
 // Obtener mis solicitudes
 router.get('/mis-solicitudes', (req, res, next) =>
@@ -59,6 +59,15 @@ router.get('/saldo-vacaciones/:empleadoId', liderOAdminMiddleware, cargarDeparta
 // Reprogramar (cambiar fecha de) una solicitud ya aprobada (admin: cualquiera; líder: solo su departamento)
 router.patch('/:id/reprogramar', liderOAdminMiddleware, cargarDepartamentoLider, (req, res, next) =>
   controller.reprogramar(req, res, next),
+);
+
+// Subir/reemplazar la boleta de vacaciones de una solicitud ya aprobada (admin: cualquiera; líder: solo su departamento)
+router.post(
+  '/:id/boleta',
+  liderOAdminMiddleware,
+  cargarDepartamentoLider,
+  uploadDocumento.single('boleta'),
+  (req, res, next) => controller.subirBoletaVacaciones(req, res, next),
 );
 
 // Cambiar estado de solicitud (admin: cualquiera; líder: solo su departamento) - debe ir al final porque usa :id

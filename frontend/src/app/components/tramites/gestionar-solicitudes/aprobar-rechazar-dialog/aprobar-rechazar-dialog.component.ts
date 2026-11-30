@@ -51,7 +51,8 @@ import { environment } from '../../../../../environments/environment';
           <div *ngIf="data.solicitud.url_foto" class="comprobante">
             <strong>Comprobante:</strong>
             <a [href]="urlFoto(data.solicitud.url_foto)" target="_blank">
-              <img [src]="urlFoto(data.solicitud.url_foto)" alt="Comprobante de la cita" />
+              <img *ngIf="!esPdf(data.solicitud.url_foto)" [src]="urlFoto(data.solicitud.url_foto)" alt="Comprobante de la cita" />
+              <span *ngIf="esPdf(data.solicitud.url_foto)" class="pdf-link"><mat-icon>picture_as_pdf</mat-icon> Ver PDF</span>
             </a>
           </div>
         </div>
@@ -166,6 +167,14 @@ import { environment } from '../../../../../environments/environment';
             border-radius: 6px;
             border: 1px solid #ddd;
           }
+
+          .pdf-link {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 6px;
+            color: #1a5a2a;
+          }
         }
       }
 
@@ -193,6 +202,10 @@ export class AprobarRechazarDialogComponent {
 
   urlFoto(rutaRelativa: string): string {
     return `${environment.apiUrl.replace('/api', '')}${rutaRelativa}`;
+  }
+
+  esPdf(ruta: string): boolean {
+    return ruta.toLowerCase().endsWith('.pdf');
   }
 
   constructor(

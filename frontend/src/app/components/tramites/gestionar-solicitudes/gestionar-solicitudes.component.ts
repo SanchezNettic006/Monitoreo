@@ -13,6 +13,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { SolicitudService, SaldoVacaciones } from '../../../services/solicitud.service';
 import { AprobarRechazarDialogComponent } from './aprobar-rechazar-dialog/aprobar-rechazar-dialog.component';
+import { DetalleSolicitudDialogComponent } from '../detalle-solicitud-dialog/detalle-solicitud-dialog.component';
 import { TipoTramitePipe } from '../../../pipes/tipo-tramite.pipe';
 
 @Component({
@@ -439,8 +440,10 @@ export class GestionarSolicitudesComponent implements OnInit, OnDestroy {
   }
 
   verDetalles(solicitud: any) {
-    console.log('Ver detalles:', solicitud);
-    // TODO: Abrir modal con detalles completos
+    this.dialog.open(DetalleSolicitudDialogComponent, {
+      data: { solicitud },
+      width: '480px',
+    });
   }
 
   onPageChange(event: PageEvent) {

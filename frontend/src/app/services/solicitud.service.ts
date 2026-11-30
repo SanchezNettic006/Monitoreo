@@ -44,6 +44,7 @@ export interface Solicitud {
   motivo?: string;
   descripcion?: string;
   url_foto?: string;
+  url_boleta_vacaciones?: string;
   observacion_admin?: string;
   aprobador_id?: number;
   historial?: any[];
@@ -203,6 +204,17 @@ export class SolicitudService {
         });
       }),
     );
+  }
+
+  /**
+   * RRHH sube/reemplaza la boleta de pago de una solicitud de vacaciones ya aprobada
+   */
+  subirBoletaVacaciones(solicitudId: number, boleta: File): Observable<Solicitud> {
+    const formData = new FormData();
+    formData.append('boleta', boleta, boleta.name);
+    return this.http
+      .post<{ exitoso: boolean; data: Solicitud }>(`${this.apiUrl}/${solicitudId}/boleta`, formData)
+      .pipe(map((response) => response.data));
   }
 
   /**

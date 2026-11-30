@@ -44,3 +44,26 @@ export const uploadFoto = multer({
     fileSize: config.upload.maxSize,
   },
 });
+
+// Para comprobantes de trámites (cita médica, boleta de vacaciones, etc.): a
+// veces es una foto tomada con el celular, a veces un PDF exportado del
+// sistema de planilla o de IGSS, así que acepta ambos.
+const fileFilterDocumento = (req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowedTypes = /jpeg|jpg|png|gif|pdf/;
+  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = allowedTypes.test(file.mimetype);
+
+  if (mimetype && extname) {
+    cb(null, true);
+  } else {
+    cb(new Error('Solo se permiten imágenes (jpeg, jpg, png, gif) o PDF'));
+  }
+};
+
+export const uploadDocumento = multer({
+  storage,
+  fileFilter: fileFilterDocumento,
+  limits: {
+    fileSize: config.upload.maxSize,
+  },
+});

@@ -285,6 +285,45 @@ export class SolicitudService {
   }
 
   /**
+   * RRHH sube/reemplaza la boleta de pago de una solicitud de vacaciones ya
+   * aprobada (distinto del comprobante que sube el propio colaborador al crearla)
+   */
+  async subirBoletaVacaciones(
+    solicitudId: number,
+    rutaArchivo: string,
+    departamentoIdRestringido?: number[],
+  ): Promise<SolicitudTramite> {
+    const solicitud = await this.solicitudRepository.findOne({
+      where: { id: solicitudId },
+      relations: ['empleado'],
+    });
+
+    if (!solicitud) {
+      throw new OperationalError(404, 'Solicitud no encontrada');
+    }
+
+    if (
+      departamentoIdRestringido !== undefined &&
+      !departamentoIdRestringido.includes(solicitud.empleado?.departamento_id!)
+    ) {
+      throw new OperationalError(403, 'No tienes permisos para gestionar solicitudes de otro departamento');
+    }
+
+    if (solicitud.tipo !== 'vacaciones') {
+      throw new OperationalError(400, 'Solo se puede subir boleta a solicitudes de vacaciones');
+    }
+
+    if (solicitud.estado !== 'aprobada') {
+      throw new OperationalError(400, 'Solo se puede subir la boleta a una solicitud ya aprobada');
+    }
+
+    solicitud.url_boleta_vacaciones = rutaArchivo;
+    solicitud.updated_at = new Date();
+
+    return this.solicitudRepository.save(solicitud);
+  }
+
+  /**
    * Obtener solicitudes del usuario logueado (resuelve su empleado por usuario_id)
    */
   async obtenerMisSolicitudes(usuarioId: number) {

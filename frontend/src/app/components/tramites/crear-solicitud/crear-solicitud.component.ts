@@ -139,20 +139,25 @@ class MostrarErrorAlEnviar implements ErrorStateMatcher {
 
           <!-- Comprobante: obligatorio para cita médica programada (en la de
                emergencia no hay tiempo de tomar la foto antes de ir) y para
-               enfermedad (foto de la suspensión emitida por el IGSS) -->
-          <div class="form-section" *ngIf="formulario.get('tipo')?.value === 'cita_medica_programada' || formulario.get('tipo')?.value === 'enfermedad'">
-            <h3 class="section-title">{{ formulario.get('tipo')?.value === 'enfermedad' ? 'Comprobante de la suspensión' : 'Comprobante de la cita' }}</h3>
+               enfermedad (foto de la suspensión emitida por el IGSS); para
+               el resto de trámites es opcional (ej. cita de IGSS, constancia) -->
+          <div class="form-section" *ngIf="formulario.get('tipo')?.value">
+            <h3 class="section-title">
+              {{ tituloComprobante }}
+              <span class="opcional-tag" *ngIf="!comprobanteRequerido">(opcional)</span>
+            </h3>
 
             <div class="foto-section">
               <div class="foto-preview" *ngIf="previewFoto">
                 <img [src]="previewFoto" alt="Comprobante" class="preview-img" />
               </div>
-              <input type="file" #fotoInput accept="image/*" capture="environment" (change)="onFotoSeleccionada($event)" style="display: none" />
+              <p class="foto-nombre" *ngIf="fotoCapturada && !previewFoto">{{ fotoCapturada.name }}</p>
+              <input type="file" #fotoInput accept="image/*,application/pdf" (change)="onFotoSeleccionada($event)" style="display: none" />
               <button type="button" mat-stroked-button color="primary" (click)="fotoInput.click()" class="foto-btn">
-                <mat-icon>photo_camera</mat-icon>
-                {{ previewFoto ? 'Cambiar foto' : 'Tomar/Subir foto' }}
+                <mat-icon>attach_file</mat-icon>
+                {{ fotoCapturada ? 'Cambiar archivo' : 'Adjuntar archivo' }}
               </button>
-              <p class="foto-error" *ngIf="!previewFoto && intentoEnvio">
+              <p class="foto-error" *ngIf="!fotoCapturada && intentoEnvio && comprobanteRequerido">
                 {{ formulario.get('tipo')?.value === 'enfermedad' ? 'Debes adjuntar una foto de la suspensión médica' : 'Debes adjuntar una foto del comprobante de la cita' }}
               </p>
             </div>
@@ -294,6 +299,17 @@ class MostrarErrorAlEnviar implements ErrorStateMatcher {
       margin: 0;
       color: #ff6b6b;
       font-size: 12px;
+    }
+    .foto-nombre {
+      margin: 0;
+      color: #c3d4c0;
+      font-size: 12px;
+    }
+    .opcional-tag {
+      color: #8fa98f;
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: normal;
     }
     .info-box {
       background: rgba(148, 193, 32, 0.1);
@@ -454,21 +470,38 @@ export class CrearSolicitudComponent {
     });
   }
 
+  /** Título de la sección de comprobante según el tipo de trámite elegido */
+  get tituloComprobante(): string {
+    const tipo = this.formulario.get('tipo')?.value;
+    if (tipo === 'enfermedad') return 'Comprobante de la suspensión';
+    if (tipo === 'cita_medica_programada') return 'Comprobante de la cita';
+    return 'Comprobante (opcional)';
+  }
+
+  get comprobanteRequerido(): boolean {
+    return TIPOS_QUE_REQUIEREN_FOTO.includes(this.formulario.get('tipo')?.value);
+  }
+
   onFotoSeleccionada(event: any): void {
     const archivo = event.target.files?.[0];
     if (!archivo) return;
 
-    if (!archivo.type.startsWith('image/')) {
-      this.snackBar.open('Solo se permiten imágenes', 'Cerrar', { duration: 3000 });
+    if (!archivo.type.startsWith('image/') && archivo.type !== 'application/pdf') {
+      this.snackBar.open('Solo se permiten imágenes o PDF', 'Cerrar', { duration: 3000 });
       return;
     }
 
     this.fotoCapturada = archivo;
-    const reader = new FileReader();
-    reader.onload = (e: any) => {
-      this.previewFoto = e.target.result;
-    };
-    reader.readAsDataURL(archivo);
+
+    if (archivo.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        this.previewFoto = e.target.result;
+      };
+      reader.readAsDataURL(archivo);
+    } else {
+      this.previewFoto = null;
+    }
   }
 
   onSubmit() {

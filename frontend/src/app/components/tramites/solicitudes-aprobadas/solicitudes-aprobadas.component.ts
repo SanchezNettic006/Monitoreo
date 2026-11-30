@@ -14,6 +14,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { SolicitudService } from '../../../services/solicitud.service';
 import { ReprogramarDialogComponent } from './reprogramar-dialog/reprogramar-dialog.component';
+import { DetalleSolicitudDialogComponent } from '../detalle-solicitud-dialog/detalle-solicitud-dialog.component';
 import { TipoTramitePipe } from '../../../pipes/tipo-tramite.pipe';
 
 interface MesComparacion {
@@ -129,6 +130,13 @@ interface MesComparacion {
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef>Acciones</th>
             <td mat-cell *matCellDef="let element">
+              <button
+                mat-icon-button
+                [matTooltip]="element.tipo === 'vacaciones' ? 'Ver detalles / subir boleta' : 'Ver detalles'"
+                (click)="verDetalles(element)"
+              >
+                <mat-icon>{{ element.tipo === 'vacaciones' ? 'receipt_long' : 'visibility' }}</mat-icon>
+              </button>
               <button mat-icon-button matTooltip="Reprogramar fecha" (click)="reprogramar(element)">
                 <mat-icon>event_repeat</mat-icon>
               </button>
@@ -488,6 +496,19 @@ export class SolicitudesAprobadasComponent implements OnInit {
         console.error('Error al cargar comparación de meses:', error);
         this.cargandoComparacion = false;
       },
+    });
+  }
+
+  verDetalles(solicitud: any) {
+    const dialogRef = this.dialog.open(DetalleSolicitudDialogComponent, {
+      data: { solicitud },
+      width: '480px',
+    });
+
+    dialogRef.afterClosed().subscribe((solicitudActualizada) => {
+      if (!solicitudActualizada) return;
+      // Refleja la boleta recién subida en la fila sin recargar toda la tabla
+      Object.assign(solicitud, solicitudActualizada);
     });
   }
 
