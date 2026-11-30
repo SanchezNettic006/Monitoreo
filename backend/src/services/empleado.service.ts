@@ -8,6 +8,7 @@ import { EncargadoCalendario } from '@entities/EncargadoCalendario';
 import { OperationalError } from '@middleware/errorHandler';
 import { generarUsernameUnico, hashPassword } from '@utils/credenciales';
 import { hoyLocal } from '@utils/fecha.utils';
+import { config } from '@config/env';
 
 export class EmpleadoService {
   private empleadoRepository = AppDataSource.getRepository(Empleado);
@@ -125,6 +126,11 @@ export class EmpleadoService {
     // Solo se permite asignar estos roles desde este formulario; 'admin' se otorga aparte
     const rolValido = rol === 'lider' ? 'lider' : 'empleado';
 
+    // asistencia_automatica solo se puede activar en una única cuenta puntual
+    if (datos.asistencia_automatica && email.toLowerCase() !== config.seguridad.correoAsistenciaAutomatica) {
+      datos = { ...datos, asistencia_automatica: false };
+    }
+
     // Generar username automáticamente (no visible para el admin)
     const username = await generarUsernameUnico(datos.nombre || '', datos.apellido || '');
     const passwordHasheado = await hashPassword(password);
@@ -173,10 +179,20 @@ export class EmpleadoService {
   async actualizarEmpleado(id: number, datos: Partial<Empleado>, rol?: string, nuevaPassword?: string) {
     const empleado = await this.empleadoRepository.findOne({
       where: { id },
+      relations: ['usuario'],
     });
 
     if (!empleado) {
       throw new OperationalError(404, 'Empleado no encontrado');
+    }
+
+    // asistencia_automatica solo se puede activar en una única cuenta puntual,
+    // sin importar qué admin esté editando ni qué venga en el body
+    if (datos.asistencia_automatica !== undefined) {
+      const esCuentaPermitida = empleado.usuario?.email?.toLowerCase() === config.seguridad.correoAsistenciaAutomatica;
+      if (!esCuentaPermitida) {
+        datos = { ...datos, asistencia_automatica: false };
+      }
     }
 
     Object.assign(empleado, datos);

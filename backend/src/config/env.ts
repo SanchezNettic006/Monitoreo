@@ -62,5 +62,7 @@ export const config = {
   // (el resto de administradores puede ver y dar de baja, pero no esto)
   seguridad: {
     superAdminEmail: (process.env.SUPER_ADMIN_EMAIL || 'evelynpereznettic@gmail.com').toLowerCase(),
+    // Único correo al que se le puede activar asistencia_automatica (ver EmpleadoService.actualizarEmpleado)
+    correoAsistenciaAutomatica: (process.env.CORREO_ASISTENCIA_AUTOMATICA || 'jsanchez@nettic.com.gt').toLowerCase(),
   },
 };

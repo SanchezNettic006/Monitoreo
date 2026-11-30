@@ -143,9 +143,10 @@ export class FormularioEmpleadoComponent {
     return this.authService.esAdmin();
   }
 
-  /** Asistencia automática solo se ofrece editando la propia cuenta del admin logueado, a nadie más */
+  /** Asistencia automática: solo se ofrece editando esta cuenta puntual, sin importar quién esté editando */
+  private readonly CORREO_ASISTENCIA_AUTOMATICA = 'jsanchez@nettic.com.gt';
   get esPropiaCuenta(): boolean {
-    return this.editando && this.data?.usuario_id === this.authService.getCurrentUser()?.id;
+    return this.editando && this.data?.usuario?.email?.toLowerCase() === this.CORREO_ASISTENCIA_AUTOMATICA;
   }
 
   get nombre() {
