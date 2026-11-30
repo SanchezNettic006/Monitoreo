@@ -14,6 +14,9 @@ export function inicializarAlertasTelegram() {
     alertasService.cerrarJornadasOlvidadas().catch((error) => {
       console.error('Error al cerrar jornadas olvidadas:', error);
     });
+    alertasService.marcarAsistenciaAutomaticaSiFalta().catch((error) => {
+      console.error('Error al marcar asistencia automática:', error);
+    });
   }, 15 * 60 * 1000);
 
   if (!config.telegram.botToken) {

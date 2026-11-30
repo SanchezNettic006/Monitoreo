@@ -137,6 +137,19 @@
       </span>
     </label>
 
+    <!-- Asistencia automática (excepción puntual, ej. el propio admin/desarrollador) -->
+    <label class="solo-tramites-field">
+      <mat-checkbox formControlName="asistencia_automatica"></mat-checkbox>
+      <span>
+        <strong>Asistencia automática</strong>
+        <p>
+          Si no marca entrada/salida, el sistema le crea el registro del día solo (jornada
+          8am-5pm) para que nunca le salga falta. Pensado solo para cuentas que no necesitan
+          que su asistencia sea un reflejo real (ej. el propio admin/desarrollador).
+        </p>
+      </span>
+    </label>
+
     <span class="seccion-titulo">Vacaciones</span>
     <div class="form-grid-2">
       <mat-form-field appearance="fill">

@@ -15,6 +15,9 @@ const UMBRAL_HORAS_JORNADA_LIDER = 9.5;
 const HORA_RECORDATORIO_TECNICO = { hora: 9, minuto: 0 };
 const HORA_RECORDATORIO_LIDER = { hora: 9, minuto: 30 };
 
+/** Marcado automático: se espera hasta esta hora por si el empleado marca manualmente antes */
+const HORA_MARCADO_AUTOMATICO = { hora: 20, minuto: 0 };
+
 export class AlertasService {
   private recordRepository = AppDataSource.getRepository(RecordAsistencia);
   private empleadoRepository = AppDataSource.getRepository(Empleado);
@@ -191,6 +194,53 @@ export class AlertasService {
         empleado.ultimo_recordatorio_no_inicio_lider = hoyStr;
         await this.empleadoRepository.save(empleado);
       }
+    }
+  }
+
+  /**
+   * Para cuentas con `asistencia_automatica` activada (ej. el propio
+   * admin/desarrollador, a quien se le olvida marcar): si a las 8pm no hay
+   * registro de asistencia hoy, el sistema le crea uno completo (jornada
+   * estándar 8am-5pm) marcado con `marcado_automatico`, para que nunca le
+   * salga falta. No corre en domingo (ya descansa por defecto), en un día
+   * no laborable del calendario, ni si tiene una ausencia aprobada vigente.
+   */
+  async marcarAsistenciaAutomaticaSiFalta(): Promise<void> {
+    if (!this.yaPasoLaHora(HORA_MARCADO_AUTOMATICO)) return;
+
+    const hoyStr = hoyLocal();
+    const [anio, mes, dia] = hoyStr.split('-').map(Number);
+    const diaSemana = new Date(anio, mes - 1, dia).getDay(); // 0 = domingo
+    if (diaSemana === 0) return;
+
+    const empleados = await this.empleadoRepository.find({
+      where: { estado: 'activo', asistencia_automatica: true },
+    });
+
+    for (const empleado of empleados) {
+      const tieneRegistroHoy = await this.recordRepository.findOne({
+        where: { empleado: { id: empleado.id }, fecha: hoyStr },
+      });
+      if (tieneRegistroHoy) continue;
+
+      if (await this.tieneAusenciaAprobadaHoy(empleado.id, hoyStr)) continue;
+      if (await this.esDiaNoLaborablePara(empleado.id, hoyStr)) continue;
+
+      const horaEntrada = new Date(`${hoyStr}T08:00:00`);
+      const horaSalida = new Date(`${hoyStr}T17:00:00`);
+
+      const record = this.recordRepository.create({
+        empleado: { id: empleado.id } as Empleado,
+        fecha: hoyStr,
+        hora_entrada: horaEntrada,
+        hora_salida: horaSalida,
+        horas_trabajadas: 9,
+        estado: 'presente',
+        marcado_automatico: true,
+      });
+
+      await this.recordRepository.save(record);
+      console.log(`✅ Asistencia automática creada para ${empleado.nombre} ${empleado.apellido} (${hoyStr})`);
     }
   }
 

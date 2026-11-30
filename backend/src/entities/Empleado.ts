@@ -77,6 +77,12 @@ export class Empleado {
   @Column({ default: true })
   trabaja_sabado!: boolean;
 
+  // true solo para cuentas que no deben aparecer nunca como falta aunque se
+  // les olvide marcar (ej. el propio admin/desarrollador): si no hay registro
+  // de asistencia ese día, el sistema le crea uno automático al final del día.
+  @Column({ default: false })
+  asistencia_automatica!: boolean;
+
   @Column()
   usuario_id!: number;
 

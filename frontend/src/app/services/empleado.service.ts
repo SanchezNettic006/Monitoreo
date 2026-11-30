@@ -17,6 +17,8 @@ export interface Empleado {
   solo_tramites?: boolean;
   /** false para quien no trabaja sábados (líderes/admin): el sábado no cuenta al pedir vacaciones/permisos */
   trabaja_sabado?: boolean;
+  /** true: si no marca asistencia, el sistema le crea el registro del día automáticamente (para que nunca le salga falta) */
+  asistencia_automatica?: boolean;
   usuario_id: number;
   departamento_id: number;
   usuario?: {

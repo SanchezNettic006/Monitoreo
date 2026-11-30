@@ -80,6 +80,12 @@ export class RecordAsistencia {
   @Column({ name: 'cierre_automatico', default: false })
   cierre_automatico!: boolean;
 
+  // true cuando este registro completo (entrada y salida) lo creó el sistema
+  // porque el empleado tiene asistencia_automatica activada y no marcó nada
+  // ese día — no es un registro real de que haya trabajado.
+  @Column({ name: 'marcado_automatico', default: false })
+  marcado_automatico!: boolean;
+
   @OneToMany(() => FotoAsistencia, (foto) => foto.record)
   fotos!: FotoAsistencia[];
 

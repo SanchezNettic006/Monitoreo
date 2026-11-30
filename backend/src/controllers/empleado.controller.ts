@@ -82,6 +82,7 @@ export class EmpleadoController {
         dias_vacaciones_anuales,
         solo_tramites,
         trabaja_sabado,
+        asistencia_automatica,
         vacaciones_saldo_base,
         vacaciones_saldo_base_fecha,
       } = req.body;
@@ -105,6 +106,7 @@ export class EmpleadoController {
         dias_vacaciones_anuales: dias_vacaciones_anuales !== undefined ? parseInt(dias_vacaciones_anuales, 10) : undefined,
         solo_tramites: !!solo_tramites,
         trabaja_sabado: trabaja_sabado !== undefined ? !!trabaja_sabado : undefined,
+        asistencia_automatica: !!asistencia_automatica,
         vacaciones_saldo_base: vacaciones_saldo_base !== undefined ? parseFloat(vacaciones_saldo_base) : undefined,
         vacaciones_saldo_base_fecha: vacaciones_saldo_base_fecha || undefined,
       };
@@ -138,6 +140,7 @@ export class EmpleadoController {
         estado,
         solo_tramites,
         trabaja_sabado,
+        asistencia_automatica,
         vacaciones_saldo_base,
         vacaciones_saldo_base_fecha,
       } = req.body;
@@ -153,6 +156,7 @@ export class EmpleadoController {
       if (dias_vacaciones_anuales !== undefined) datosActualizar.dias_vacaciones_anuales = parseInt(dias_vacaciones_anuales, 10);
       if (solo_tramites !== undefined) datosActualizar.solo_tramites = !!solo_tramites;
       if (trabaja_sabado !== undefined) datosActualizar.trabaja_sabado = !!trabaja_sabado;
+      if (asistencia_automatica !== undefined) datosActualizar.asistencia_automatica = !!asistencia_automatica;
       if (vacaciones_saldo_base !== undefined) datosActualizar.vacaciones_saldo_base = parseFloat(vacaciones_saldo_base);
       if (vacaciones_saldo_base_fecha !== undefined) datosActualizar.vacaciones_saldo_base_fecha = vacaciones_saldo_base_fecha || undefined;
       // 'Dar de baja' / reactivar: no borra su historial, solo lo excluye de

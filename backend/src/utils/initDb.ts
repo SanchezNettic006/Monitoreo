@@ -455,6 +455,17 @@ export async function inicializarColumnas() {
       } else {
         console.log('✅ Columna cierre_automatico ya existe');
       }
+
+      const columnaMarcadoAutomaticoExiste = await queryRunner.hasColumn('record_asistencia', 'marcado_automatico');
+      if (!columnaMarcadoAutomaticoExiste) {
+        console.log('⚠️ Agregando columna marcado_automatico...');
+        await queryRunner.query(
+          `ALTER TABLE record_asistencia ADD COLUMN marcado_automatico BOOLEAN NOT NULL DEFAULT false`,
+        );
+        console.log('✅ Columna marcado_automatico agregada exitosamente');
+      } else {
+        console.log('✅ Columna marcado_automatico ya existe');
+      }
     }
 
     console.log('🔧 Verificando columnas de recordatorio de no-inicio en empleado...');
@@ -496,6 +507,15 @@ export async function inicializarColumnas() {
         console.log('✅ Columna trabaja_sabado agregada exitosamente');
       } else {
         console.log('✅ Columna trabaja_sabado ya existe');
+      }
+
+      const columnaAsistenciaAutomaticaExiste = await queryRunner.hasColumn('empleado', 'asistencia_automatica');
+      if (!columnaAsistenciaAutomaticaExiste) {
+        console.log('📋 Agregando columna asistencia_automatica...');
+        await queryRunner.query(`ALTER TABLE empleado ADD COLUMN asistencia_automatica BOOLEAN NOT NULL DEFAULT false`);
+        console.log('✅ Columna asistencia_automatica agregada exitosamente');
+      } else {
+        console.log('✅ Columna asistencia_automatica ya existe');
       }
     }
 
