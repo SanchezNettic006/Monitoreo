@@ -133,20 +133,11 @@ export class FormularioEmpleadoComponent {
       // false para quien no trabaja sábados (líderes/admin): el sábado no cuenta
       // al calcular días de vacaciones/permisos
       trabaja_sabado: [this.data?.trabaja_sabado ?? true],
-      // Si no marca asistencia, el sistema le crea el registro del día
-      // automáticamente (excepción puntual, ej. el propio admin/desarrollador)
-      asistencia_automatica: [this.data?.asistencia_automatica ?? false],
     });
   }
 
   get esAdmin(): boolean {
     return this.authService.esAdmin();
-  }
-
-  /** Asistencia automática: solo se ofrece editando esta cuenta puntual, sin importar quién esté editando */
-  private readonly CORREO_ASISTENCIA_AUTOMATICA = 'jsanchez@nettic.com.gt';
-  get esPropiaCuenta(): boolean {
-    return this.editando && this.data?.usuario?.email?.toLowerCase() === this.CORREO_ASISTENCIA_AUTOMATICA;
   }
 
   get nombre() {

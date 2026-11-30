@@ -137,19 +137,6 @@
       </span>
     </label>
 
-    <!-- Asistencia automática: solo se ofrece editando la propia cuenta, nunca la de alguien más -->
-    <label class="solo-tramites-field" *ngIf="esPropiaCuenta">
-      <mat-checkbox formControlName="asistencia_automatica"></mat-checkbox>
-      <span>
-        <strong>Asistencia automática</strong>
-        <p>
-          Si no marcas entrada/salida, el sistema te crea el registro del día solo (jornada
-          8am-5pm) para que nunca te salga falta. Esta opción solo aparece al editar tu
-          propia cuenta.
-        </p>
-      </span>
-    </label>
-
     <span class="seccion-titulo">Vacaciones</span>
     <div class="form-grid-2">
       <mat-form-field appearance="fill">
