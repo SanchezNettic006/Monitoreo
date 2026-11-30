@@ -15,6 +15,17 @@ export class AsistenciaService {
   private empleadoRepository = AppDataSource.getRepository(Empleado);
   private pausaRepository = AppDataSource.getRepository(PausaAsistencia);
 
+  /**
+   * Para cuentas con `asistencia_automatica`: sin importar la hora real en que
+   * se haga clic, la entrada siempre queda entre 8:00-8:10am y la salida entre
+   * 5:00-5:10pm de ese mismo día, como una jornada normal.
+   */
+  private horaNormalizadaDelDia(fechaStr: string, hora: number): Date {
+    const minuto = Math.floor(Math.random() * 11); // 0-10
+    const segundo = Math.floor(Math.random() * 60);
+    return new Date(`${fechaStr}T${String(hora).padStart(2, '0')}:${String(minuto).padStart(2, '0')}:${String(segundo).padStart(2, '0')}`);
+  }
+
   async registrarEntrada(
     usuarioId: number,
     gps: { latitud: number; longitud: number } | null,
@@ -29,12 +40,15 @@ export class AsistenciaService {
       throw new OperationalError(404, 'Empleado no encontrado para este usuario');
     }
 
-    const fechaCaptura = resolverFechaCaptura(capturadoEn);
+    const fechaCapturaReal = resolverFechaCaptura(capturadoEn);
 
     // Día de la jornada en la zona horaria del servidor ('YYYY-MM-DD'): el día en que
     // se capturó la entrada (igual que en la salida), no necesariamente hoy si se
     // sincronizó desde la cola offline
-    const fechaRegistro = formatFechaLocal(fechaCaptura);
+    const fechaRegistro = formatFechaLocal(fechaCapturaReal);
+    const fechaCaptura = empleado.asistencia_automatica
+      ? this.horaNormalizadaDelDia(fechaRegistro, 8)
+      : fechaCapturaReal;
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
 
@@ -106,7 +120,7 @@ export class AsistenciaService {
     fotaPath?: string,
     capturadoEn?: string,
   ) {
-    const fechaCaptura = resolverFechaCaptura(capturadoEn);
+    const fechaCapturaReal = resolverFechaCaptura(capturadoEn);
     const empleado = await this.empleadoRepository.findOne({
       where: { usuario_id: usuarioId },
       relations: ['departamento'],
@@ -120,7 +134,10 @@ export class AsistenciaService {
     // servidor: una salida encolada sin señal y sincronizada al día siguiente debe
     // cerrar la jornada de su propio día, no la de hoy (antes cerraba la de hoy con
     // una hora de salida anterior a la de entrada).
-    const fechaRegistro = formatFechaLocal(fechaCaptura);
+    const fechaRegistro = formatFechaLocal(fechaCapturaReal);
+    const fechaCaptura = empleado.asistencia_automatica
+      ? this.horaNormalizadaDelDia(fechaRegistro, 17)
+      : fechaCapturaReal;
     const record = await this.recordRepository.findOne({
       where: { empleado: { id: empleado.id }, fecha: fechaRegistro },
       relations: ['fotos', 'empleado'],
