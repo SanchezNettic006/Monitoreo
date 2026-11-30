@@ -143,6 +143,11 @@ export class FormularioEmpleadoComponent {
     return this.authService.esAdmin();
   }
 
+  /** Asistencia automática solo se ofrece editando la propia cuenta del admin logueado, a nadie más */
+  get esPropiaCuenta(): boolean {
+    return this.editando && this.data?.usuario_id === this.authService.getCurrentUser()?.id;
+  }
+
   get nombre() {
     return this.form.get('nombre');
   }
