@@ -30,7 +30,7 @@ export const routes: Routes = [
   { path: 'asistencia', component: RegistroAsistenciaComponent, canActivate: [authGuard, noSoloTramitesGuard] },
   { path: 'mis-horas', component: MisHorasComponent, canActivate: [authGuard, noSoloTramitesGuard] },
   { path: 'mi-equipo', component: MiEquipoComponent, canActivate: [authGuard, liderGuard] },
-  { path: 'mi-equipo-calendario', component: CalendarioEquipoComponent, canActivate: [authGuard, liderGuard] },
+  { path: 'mi-equipo-calendario', component: CalendarioEquipoComponent, canActivate: [authGuard, adminOLiderGuard] },
   { path: 'proyectos', component: ProyectosComponent, canActivate: [authGuard, adminOLiderGuard] },
   { path: 'horas-extras', component: HorasExtrasComponent, canActivate: [authGuard, adminOLiderGuard] },
   { path: 'reportes', component: ReportesComponent, canActivate: [authGuard, adminGuard] },

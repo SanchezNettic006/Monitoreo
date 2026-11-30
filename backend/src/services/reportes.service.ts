@@ -715,11 +715,23 @@ export class ReportesService {
   ): 'reportado' | 'pendiente' | 'justificado' {
     if (datos.fechasConRegistro.has(`${empleadoId}-${fecha}`)) return 'reportado';
 
-    // Los domingos no son día laborable para la mayoría de técnicos; quien sí
-    // trabaja ese día lo reporta como hora extra (ya contado arriba como 'reportado').
     const [anio, mes, dia] = fecha.split('-').map(Number);
     const diaSemana = new Date(anio, mes - 1, dia).getDay();
-    if (diaSemana === 0) return 'justificado';
+
+    const descanso = datos.descansos.find((d) => d.empleado_id === empleadoId && formatFechaLocal(d.fecha) === fecha);
+
+    // Domingos de fechas pasadas (antes de activar el calendario de equipo):
+    // se mantiene el automático de siempre, nadie llevaba este calendario todavía.
+    // (hoyLocal() se recalcula en cada llamada: el corte siempre es "hoy", no se
+    // congela en el día en que arrancó el proceso del backend.)
+    if (diaSemana === 0 && fecha < hoyLocal()) {
+      return 'justificado';
+    }
+
+    // Domingos de hoy en adelante: el calendario del líder manda. Sin marcar
+    // (todos los días cuentan como laborables por defecto) debía trabajar; si
+    // el líder lo marcó, queda justificado — igual que cualquier otro día.
+    if (descanso) return 'justificado';
 
     const diaEspecial = datos.diasEspeciales.find(
       (d) => formatFechaLocal(d.fecha) === fecha && !d.empleadosExceptuados?.some((e) => e.id === empleadoId),
@@ -733,10 +745,6 @@ export class ReportesService {
       return fecha >= inicio && fecha <= fin;
     });
     if (solicitud) return 'justificado';
-
-    // Descanso rotativo marcado por el líder (ej. PLIN trabaja domingo y rota sus descansos)
-    const descanso = datos.descansos.find((d) => d.empleado_id === empleadoId && formatFechaLocal(d.fecha) === fecha);
-    if (descanso) return 'justificado';
 
     return 'pendiente';
   }
