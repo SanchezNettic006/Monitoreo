@@ -14,6 +14,8 @@ export interface DescansoEmpleado {
   empleado_id: number;
   empleado_nombre: string;
   fecha: string;
+  /** true = fuerza que trabaje ese día (ej. domingo/feriado que le toca por rotación); false = fuerza que descanse */
+  trabaja: boolean;
 }
 
 @Injectable({
@@ -45,9 +47,9 @@ export class DescansoService {
       .pipe(map((r) => r.data || []));
   }
 
-  crear(empleadoId: number, fecha: string): Observable<DescansoEmpleado> {
+  crear(empleadoId: number, fecha: string, trabaja: boolean): Observable<DescansoEmpleado> {
     return this.http
-      .post<{ exitoso: boolean; data: DescansoEmpleado }>(this.apiUrl, { empleado_id: empleadoId, fecha })
+      .post<{ exitoso: boolean; data: DescansoEmpleado }>(this.apiUrl, { empleado_id: empleadoId, fecha, trabaja })
       .pipe(map((r) => r.data));
   }
 

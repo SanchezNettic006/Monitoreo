@@ -371,6 +371,7 @@ export async function inicializarColumnas() {
             id SERIAL PRIMARY KEY,
             empleado_id INTEGER NOT NULL REFERENCES empleado(id) ON DELETE CASCADE,
             fecha DATE NOT NULL,
+            trabaja BOOLEAN NOT NULL DEFAULT false,
             creado_por_usuario_id INTEGER NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE (empleado_id, fecha)
@@ -379,6 +380,15 @@ export async function inicializarColumnas() {
         console.log('✅ Tabla descanso_empleado creada exitosamente');
       } else {
         console.log('✅ Tabla descanso_empleado ya existe');
+
+        const columnaTrabajaExiste = await queryRunner.hasColumn('descanso_empleado', 'trabaja');
+        if (!columnaTrabajaExiste) {
+          console.log('⚠️ Agregando columna trabaja a descanso_empleado...');
+          await queryRunner.query(`ALTER TABLE descanso_empleado ADD COLUMN trabaja BOOLEAN NOT NULL DEFAULT false`);
+          console.log('✅ Columna trabaja agregada exitosamente');
+        } else {
+          console.log('✅ Columna trabaja ya existe en descanso_empleado');
+        }
       }
 
       const tablaSolicitudExiste = await queryRunner.hasTable('solicitud_tramite');

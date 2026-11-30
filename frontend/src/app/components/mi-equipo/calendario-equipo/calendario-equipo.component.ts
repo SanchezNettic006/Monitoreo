@@ -6,7 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { forkJoin } from 'rxjs';
 import { DescansoService, EmpleadoEquipo, DescansoEmpleado } from '../../../services/descanso.service';
+import { CalendarioService, DiaCalendario } from '../../../services/calendario.service';
 
 interface DiaCelda {
   numero: number;
@@ -65,14 +67,17 @@ export class CalendarioEquipoComponent implements OnInit {
   mesesDelAnio: MesAnio[] = [];
   descansosDelMes: DescansoEmpleado[] = [];
   descansosDelAnio: DescansoEmpleado[] = [];
+  /** Festivos/no laborables del Calendario Laboral del año visible: son el default, el líder solo marca excepciones a esto */
+  festivosDelAnio: DiaCalendario[] = [];
   cargando = false;
   guardando = false;
 
-  /** Cambios sin guardar todavía: fecha -> nuevo valor de "descansa" (solo entradas que difieren del servidor) */
+  /** Cambios sin guardar todavía: fecha -> nuevo valor de "trabaja" (solo entradas que difieren del efectivo guardado) */
   cambiosLocales = new Map<string, boolean>();
 
   constructor(
     private descansoService: DescansoService,
+    private calendarioService: CalendarioService,
     private snackBar: MatSnackBar,
   ) {}
 
@@ -124,7 +129,7 @@ export class CalendarioEquipoComponent implements OnInit {
     return `${this.hoy.getFullYear()}-${String(this.hoy.getMonth() + 1).padStart(2, '0')}-${String(this.hoy.getDate()).padStart(2, '0')}`;
   }
 
-  /** Descansos marcados (ya guardados en servidor) del empleado seleccionado, en el período visible (mes o año) */
+  /** Excepciones marcadas (ya guardadas en servidor) del empleado seleccionado, en el período visible (mes o año) */
   private get descansosOriginalesDelPeriodo(): Map<string, DescansoEmpleado> {
     const mapa = new Map<string, DescansoEmpleado>();
     if (!this.empleadoSeleccionadoId) return mapa;
@@ -143,22 +148,53 @@ export class CalendarioEquipoComponent implements OnInit {
     return this.mesesDelAnio.flatMap((m) => m.dias.filter((d): d is DiaCelda => !!d));
   }
 
-  /** Lista para el panel lateral (solo vista Mes): fecha + si descansa, ya mezclando cambios sin guardar */
-  get descansosEmpleadoActual(): { fecha: string; descansa: boolean }[] {
+  private diaSemanaDeFecha(fecha: string): number {
+    const [anio, mes, dia] = fecha.split('-').map(Number);
+    return (new Date(anio, mes - 1, dia).getDay() + 6) % 7; // 0 = Lunes .. 6 = Domingo
+  }
+
+  /** ¿Es festivo/no laborable general para el empleado seleccionado (sin estar excepcionado ahí)? */
+  private esFestivoParaEmpleado(fecha: string): boolean {
+    if (!this.empleadoSeleccionadoId) return false;
+    return this.festivosDelAnio.some(
+      (f) => f.fecha.slice(0, 10) === fecha && !f.empleadosExceptuados?.some((e) => e.id === this.empleadoSeleccionadoId),
+    );
+  }
+
+  /** Default sin ninguna excepción marcada: domingo y festivos descansan, el resto se trabaja */
+  private defaultTrabajaEnFecha(fecha: string): boolean {
+    if (this.diaSemanaDeFecha(fecha) === 6) return false;
+    if (this.esFestivoParaEmpleado(fecha)) return false;
+    return true;
+  }
+
+  /** Valor efectivo ya guardado en servidor (excepción si existe, si no el default) */
+  private trabajaEfectivoOriginal(fecha: string): boolean {
+    const ajuste = this.descansosOriginalesDelPeriodo.get(fecha);
+    if (ajuste) return ajuste.trabaja;
+    return this.defaultTrabajaEnFecha(fecha);
+  }
+
+  /** Excepciones al default (guardadas o por guardar) en el período visible, para el panel lateral */
+  get excepcionesDelPeriodo(): { fecha: string; trabaja: boolean }[] {
     if (!this.empleadoSeleccionadoId) return [];
 
     const originales = this.descansosOriginalesDelPeriodo;
     const fechas = new Set([...originales.keys(), ...this.cambiosLocales.keys()]);
     return Array.from(fechas)
-      .map((fecha) => ({ fecha, descansa: this.descansaEnFecha(fecha) }))
-      .filter((d) => d.descansa)
+      .map((fecha) => ({ fecha, trabaja: this.trabajaEnFecha(fecha) }))
+      .filter((e) => e.trabaja !== this.defaultTrabajaEnFecha(e.fecha))
       .sort((a, b) => a.fecha.localeCompare(b.fecha));
   }
 
-  /** Estado efectivo (ya con cambios sin guardar aplicados) de una fecha del período visible */
-  descansaEnFecha(fecha: string): boolean {
+  /** Estado efectivo (ya con cambios sin guardar aplicados) de una fecha del período visible: true = trabaja */
+  trabajaEnFecha(fecha: string): boolean {
     if (this.cambiosLocales.has(fecha)) return this.cambiosLocales.get(fecha)!;
-    return this.descansosOriginalesDelPeriodo.has(fecha);
+    return this.trabajaEfectivoOriginal(fecha);
+  }
+
+  descansaEnFecha(fecha: string): boolean {
+    return !this.trabajaEnFecha(fecha);
   }
 
   formatearFechaCorta(fecha: string): string {
@@ -267,9 +303,13 @@ export class CalendarioEquipoComponent implements OnInit {
   private cargarMes(): void {
     this.cargando = true;
     const mesStr = `${this.anio}-${String(this.mes).padStart(2, '0')}`;
-    this.descansoService.listarPorMes(mesStr).subscribe({
-      next: (descansos) => {
+    forkJoin({
+      descansos: this.descansoService.listarPorMes(mesStr),
+      festivos: this.calendarioService.listarPorAnio(this.anio),
+    }).subscribe({
+      next: ({ descansos, festivos }) => {
         this.descansosDelMes = descansos;
+        this.festivosDelAnio = festivos.data || [];
         this.construirDiasMes();
         this.cargando = false;
       },
@@ -282,9 +322,13 @@ export class CalendarioEquipoComponent implements OnInit {
 
   private cargarAnio(): void {
     this.cargando = true;
-    this.descansoService.listarPorAnio(this.anio).subscribe({
-      next: (descansos) => {
+    forkJoin({
+      descansos: this.descansoService.listarPorAnio(this.anio),
+      festivos: this.calendarioService.listarPorAnio(this.anio),
+    }).subscribe({
+      next: ({ descansos, festivos }) => {
         this.descansosDelAnio = descansos;
+        this.festivosDelAnio = festivos.data || [];
         this.construirMesesDelAnio();
         this.cargando = false;
       },
@@ -326,8 +370,8 @@ export class CalendarioEquipoComponent implements OnInit {
   onClickDia(celda: DiaCelda | null): void {
     if (!celda || !this.empleadoSeleccionadoId) return;
 
-    const nuevoValor = !this.descansaEnFecha(celda.fecha);
-    const original = this.descansosOriginalesDelPeriodo.has(celda.fecha);
+    const nuevoValor = !this.trabajaEnFecha(celda.fecha);
+    const original = this.trabajaEfectivoOriginal(celda.fecha);
 
     if (nuevoValor === original) {
       this.cambiosLocales.delete(celda.fecha);
@@ -343,12 +387,11 @@ export class CalendarioEquipoComponent implements OnInit {
     const fechasDelDia = this.todasLasCeldas.filter((d) => d.diaSemana === diaSemana).map((d) => d.fecha);
     if (fechasDelDia.length === 0) return;
 
-    const originales = this.descansosOriginalesDelPeriodo;
     const todasDescansan = fechasDelDia.every((f) => this.descansaEnFecha(f));
-    const nuevoValor = !todasDescansan;
+    const nuevoValor = todasDescansan; // si ya todas descansan, las ponemos a trabajar; si no, las ponemos a descansar
 
     for (const fecha of fechasDelDia) {
-      const original = originales.has(fecha);
+      const original = this.trabajaEfectivoOriginal(fecha);
       if (nuevoValor === original) {
         this.cambiosLocales.delete(fecha);
       } else {
@@ -368,6 +411,7 @@ export class CalendarioEquipoComponent implements OnInit {
     const originales = this.descansosOriginalesDelPeriodo;
     const cambios = Array.from(this.cambiosLocales.entries());
     const vistaGuardada = this.vista;
+    const celdasPorFecha = new Map(this.todasLasCeldas.map((c) => [c.fecha, c]));
 
     this.guardando = true;
     let pendientes = cambios.length;
@@ -390,22 +434,26 @@ export class CalendarioEquipoComponent implements OnInit {
       }
     };
 
-    for (const [fecha, descansaNuevo] of cambios) {
-      if (descansaNuevo) {
-        this.descansoService.crear(empleadoId, fecha).subscribe({
+    for (const [fecha, trabajaNuevo] of cambios) {
+      const existente = originales.get(fecha);
+      const celda = celdasPorFecha.get(fecha);
+      const esDefault = celda ? trabajaNuevo === this.defaultTrabajaEnFecha(celda.fecha) : false;
+
+      if (existente && esDefault) {
+        // Vuelve al default: se quita la excepción guardada
+        this.descansoService.eliminar(existente.id).subscribe({
           next: terminarSiListo,
           error: () => {
             huboError = true;
             terminarSiListo();
           },
         });
+      } else if (!existente && esDefault) {
+        // No debería pasar (onClickDia no deja esto en cambiosLocales), pero por seguridad no hace nada
+        terminarSiListo();
       } else {
-        const existente = originales.get(fecha);
-        if (!existente) {
-          terminarSiListo();
-          continue;
-        }
-        this.descansoService.eliminar(existente.id).subscribe({
+        // Nueva excepción, o se cambia la dirección de una ya existente
+        this.descansoService.crear(empleadoId, fecha, trabajaNuevo).subscribe({
           next: terminarSiListo,
           error: () => {
             huboError = true;

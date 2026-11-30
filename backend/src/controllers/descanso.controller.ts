@@ -32,6 +32,7 @@ export class DescansoController {
           empleado_id: d.empleado_id,
           empleado_nombre: d.empleado ? `${d.empleado.nombre} ${d.empleado.apellido}` : '-',
           fecha: d.fecha,
+          trabaja: d.trabaja,
         })),
       });
     } catch (error) {
@@ -53,17 +54,18 @@ export class DescansoController {
     }
   }
 
-  // POST /api/descansos { empleado_id, fecha }
+  // POST /api/descansos { empleado_id, fecha, trabaja }
   async crear(req: AuthRequest, res: Response, next: NextFunction) {
     try {
-      const { empleado_id, fecha } = req.body;
-      if (!empleado_id || !fecha) {
-        throw new OperationalError(400, 'empleado_id y fecha son requeridos');
+      const { empleado_id, fecha, trabaja } = req.body;
+      if (!empleado_id || !fecha || trabaja === undefined) {
+        throw new OperationalError(400, 'empleado_id, fecha y trabaja son requeridos');
       }
 
       const descanso = await descansoService.crear(
         Number(empleado_id),
         String(fecha).slice(0, 10),
+        !!trabaja,
         req.departamentoId,
         req.userId!,
       );

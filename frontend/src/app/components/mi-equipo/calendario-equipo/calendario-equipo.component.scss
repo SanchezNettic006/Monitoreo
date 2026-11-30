@@ -440,6 +440,10 @@
     padding: 6px 8px 6px 12px;
     font-size: 12px;
 
+    &.chip-trabaja {
+      background: #2e7d32;
+    }
+
     button {
       border: none;
       background: rgba(255, 255, 255, 0.15);

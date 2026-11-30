@@ -715,28 +715,20 @@ export class ReportesService {
   ): 'reportado' | 'pendiente' | 'justificado' {
     if (datos.fechasConRegistro.has(`${empleadoId}-${fecha}`)) return 'reportado';
 
-    const [anio, mes, dia] = fecha.split('-').map(Number);
-    const diaSemana = new Date(anio, mes - 1, dia).getDay();
-
-    const descanso = datos.descansos.find((d) => d.empleado_id === empleadoId && formatFechaLocal(d.fecha) === fecha);
-
-    // Domingos de fechas pasadas (antes de activar el calendario de equipo):
-    // se mantiene el automático de siempre, nadie llevaba este calendario todavía.
-    // (hoyLocal() se recalcula en cada llamada: el corte siempre es "hoy", no se
-    // congela en el día en que arrancó el proceso del backend.)
-    if (diaSemana === 0 && fecha < hoyLocal()) {
-      return 'justificado';
-    }
-
-    // Domingos de hoy en adelante: el calendario del líder manda. Sin marcar
-    // (todos los días cuentan como laborables por defecto) debía trabajar; si
-    // el líder lo marcó, queda justificado — igual que cualquier otro día.
-    if (descanso) return 'justificado';
+    // Excepción puntual del líder/admin para esta persona y fecha: manda sobre
+    // cualquier otra regla (feriado, domingo, incluso una solicitud aprobada).
+    // Sin excepción marcada, el día sigue el default de abajo.
+    const ajuste = datos.descansos.find((d) => d.empleado_id === empleadoId && formatFechaLocal(d.fecha) === fecha);
+    if (ajuste) return ajuste.trabaja ? 'pendiente' : 'justificado';
 
     const diaEspecial = datos.diasEspeciales.find(
       (d) => formatFechaLocal(d.fecha) === fecha && !d.empleadosExceptuados?.some((e) => e.id === empleadoId),
     );
     if (diaEspecial) return 'justificado';
+
+    const [anio, mes, dia] = fecha.split('-').map(Number);
+    const diaSemana = new Date(anio, mes - 1, dia).getDay();
+    if (diaSemana === 0) return 'justificado';
 
     const solicitud = datos.solicitudesAprobadas.find((s) => {
       if (s.empleado_id !== empleadoId) return false;

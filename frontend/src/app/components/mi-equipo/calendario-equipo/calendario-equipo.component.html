@@ -5,12 +5,13 @@
     <div class="header-texto">
       <h1>Calendario de mi equipo</h1>
       <p class="descripcion" *ngIf="vista === 'mes'">
-        Todos los días cuentan como laborables. Toca un día para marcarlo como descanso:
-        no contará como falta ni aparecerá como "aún no ha iniciado" en los resúmenes.
+        Los domingos y feriados ya se marcan como descanso automáticamente. Toca un día
+        solo para la excepción: alguien que sí trabaja un domingo/feriado, o que descansa
+        un día de semana.
       </p>
       <p class="descripcion" *ngIf="vista === 'anio'">
-        Vista anual de los descansos. Toca cualquier día para cambiarlo, o el nombre de un
-        mes para abrirlo en detalle.
+        Vista anual. Toca cualquier día para marcar una excepción, o el nombre de un mes
+        para abrirlo en detalle.
       </p>
     </div>
 
@@ -82,7 +83,7 @@
             [class.trabaja]="dia && !descansaEnFecha(dia.fecha)"
             [class.descanso]="dia && descansaEnFecha(dia.fecha)"
             [class.es-hoy]="dia && esFechaHoy(dia.fecha)"
-            [title]="dia ? (descansaEnFecha(dia.fecha) ? 'Descansa este día — toca para marcar que trabaja' : 'Trabaja este día — toca para marcar descanso') : ''"
+            [title]="dia ? (descansaEnFecha(dia.fecha) ? 'Descansa este día — toca para marcar que sí trabaja' : 'Trabaja este día — toca para marcar que descansa') : ''"
             (click)="onClickDia(dia)"
           >
             <ng-container *ngIf="dia">
@@ -162,16 +163,16 @@
       </div>
 
       <div class="resumen-card" *ngIf="vista === 'mes'">
-        <h3>Días de descanso <span class="contador">{{ descansosEmpleadoActual.length }} marcados</span></h3>
+        <h3>Excepciones <span class="contador">{{ excepcionesDelPeriodo.length }}</span></h3>
 
-        <p class="resumen-vacio" *ngIf="descansosEmpleadoActual.length === 0">
-          Sin días de descanso marcados en este período.
+        <p class="resumen-vacio" *ngIf="excepcionesDelPeriodo.length === 0">
+          Sin excepciones en este período: domingos y feriados descansan, el resto se trabaja.
         </p>
 
-        <div class="chips-descanso" *ngIf="descansosEmpleadoActual.length > 0">
-          <span class="chip" *ngFor="let descanso of descansosEmpleadoActual">
-            {{ formatearFechaCorta(descanso.fecha) }}
-            <button type="button" (click)="onClickDia({ numero: 0, fecha: descanso.fecha, diaSemana: 0 })" title="Quitar descanso">×</button>
+        <div class="chips-descanso" *ngIf="excepcionesDelPeriodo.length > 0">
+          <span class="chip" [class.chip-trabaja]="excepcion.trabaja" *ngFor="let excepcion of excepcionesDelPeriodo">
+            {{ formatearFechaCorta(excepcion.fecha) }} · {{ excepcion.trabaja ? 'Trabaja' : 'Descansa' }}
+            <button type="button" (click)="onClickDia({ numero: 0, fecha: excepcion.fecha, diaSemana: 0 })" title="Quitar excepción">×</button>
           </span>
         </div>
       </div>

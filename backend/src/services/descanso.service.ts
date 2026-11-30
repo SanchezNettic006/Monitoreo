@@ -53,26 +53,39 @@ export class DescansoService {
     return query.orderBy('empleado.nombre', 'ASC').getMany();
   }
 
-  async crear(empleadoId: number, fecha: string, departamentoIdsPermitidos: number[] | undefined, creadoPorUsuarioId: number) {
+  /**
+   * Crea o actualiza la excepción de un empleado para una fecha puntual.
+   * `trabaja`: true = fuerza que ese día trabaje (ej. domingo/feriado que le
+   * toca por rotación); false = fuerza que descanse (ej. día de semana libre
+   * por compensación). Si ya existía una excepción para esa fecha, se
+   * actualiza en vez de duplicarla.
+   */
+  async crear(
+    empleadoId: number,
+    fecha: string,
+    trabaja: boolean,
+    departamentoIdsPermitidos: number[] | undefined,
+    creadoPorUsuarioId: number,
+  ) {
     const empleado = await this.empleadoRepository.findOne({ where: { id: empleadoId } });
     if (!empleado) {
       throw new OperationalError(404, 'Empleado no encontrado');
     }
 
     if (departamentoIdsPermitidos !== undefined && !departamentoIdsPermitidos.includes(empleado.departamento_id)) {
-      throw new OperationalError(403, 'No tienes permisos para asignar descansos a este empleado');
+      throw new OperationalError(403, 'No tienes permisos para asignar excepciones a este empleado');
     }
 
     const yaExiste = await this.descansoRepository.findOne({ where: { empleado_id: empleadoId, fecha } });
-    if (yaExiste) {
-      throw new OperationalError(400, 'Ese empleado ya tiene marcado descanso ese día');
-    }
 
-    const descanso = this.descansoRepository.create({
-      empleado_id: empleadoId,
-      fecha,
-      creado_por_usuario_id: creadoPorUsuarioId,
-    });
+    const descanso = yaExiste
+      ? Object.assign(yaExiste, { trabaja, creado_por_usuario_id: creadoPorUsuarioId })
+      : this.descansoRepository.create({
+          empleado_id: empleadoId,
+          fecha,
+          trabaja,
+          creado_por_usuario_id: creadoPorUsuarioId,
+        });
 
     const guardado = await this.descansoRepository.save(descanso);
     return {
@@ -80,6 +93,7 @@ export class DescansoService {
       empleado_id: guardado.empleado_id,
       empleado_nombre: `${empleado.nombre} ${empleado.apellido}`,
       fecha: guardado.fecha,
+      trabaja: guardado.trabaja,
     };
   }
 
@@ -97,13 +111,14 @@ export class DescansoService {
     return { id };
   }
 
-  /** Empleados con descanso marcado hoy, para los resúmenes de asistencia del día */
+  /** Empleados que hoy descansan por excepción marcada por su líder/admin, para los resúmenes de asistencia del día */
   async obtenerDescansosHoy(): Promise<{ empleado_id: number; nombre_completo: string }[]> {
     const hoy = hoyLocal();
     const descansos = await this.descansoRepository
       .createQueryBuilder('descanso')
       .leftJoinAndSelect('descanso.empleado', 'empleado')
       .where('descanso.fecha = :hoy', { hoy })
+      .andWhere('descanso.trabaja = false')
       .getMany();
 
     return descansos.map((d) => ({
