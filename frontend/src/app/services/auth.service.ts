@@ -29,6 +29,8 @@ export interface Usuario {
   usaTicketHorasExtra?: boolean;
   /** true si marca entrada/salida en un reloj biométrico físico, no por esta app (solo usa Trámites) */
   solo_tramites?: boolean;
+  /** true si tiene acceso puntual al calendario de descansos de uno o más departamentos, sin ser líder */
+  tieneCalendarioExtra?: boolean;
 }
 
 @Injectable({
@@ -105,6 +107,11 @@ export class AuthService {
   /** Marca entrada/salida en un reloj biométrico físico, no por esta app: solo usa Trámites */
   esSoloTramites(): boolean {
     return !!this.currentUserSubject.value?.solo_tramites;
+  }
+
+  /** Acceso puntual al calendario de descansos de uno o más departamentos, sin ser líder */
+  tieneCalendarioExtra(): boolean {
+    return !!this.currentUserSubject.value?.tieneCalendarioExtra;
   }
 
   /**

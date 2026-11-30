@@ -363,6 +363,23 @@ export async function inicializarColumnas() {
         console.log('✅ Tabla lider_departamento_extra ya existe');
       }
 
+      const tablaEncargadoCalendarioExiste = await queryRunner.hasTable('encargado_calendario');
+      if (!tablaEncargadoCalendarioExiste) {
+        console.log('⚠️ Creando tabla encargado_calendario...');
+        await queryRunner.query(`
+          CREATE TABLE encargado_calendario (
+            id SERIAL PRIMARY KEY,
+            usuario_id INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+            departamento_id INTEGER NOT NULL REFERENCES departamento(id) ON DELETE CASCADE,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (usuario_id, departamento_id)
+          )
+        `);
+        console.log('✅ Tabla encargado_calendario creada exitosamente');
+      } else {
+        console.log('✅ Tabla encargado_calendario ya existe');
+      }
+
       const tablaDescansoEmpleadoExiste = await queryRunner.hasTable('descanso_empleado');
       if (!tablaDescansoEmpleadoExiste) {
         console.log('⚠️ Creando tabla descanso_empleado...');

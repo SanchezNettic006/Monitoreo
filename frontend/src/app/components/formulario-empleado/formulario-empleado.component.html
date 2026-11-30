@@ -103,6 +103,15 @@
       <mat-hint>Ej: el líder de Troncal que también supervisa Vehículos</mat-hint>
     </mat-form-field>
 
+    <!-- Calendario de descansos de otros departamentos, sin ser líder (solo editando un empleado normal ya creado) -->
+    <mat-form-field appearance="fill" class="full-width" *ngIf="mostrarCalendarioExtra">
+      <mat-label>Calendario de descansos que puede gestionar (opcional)</mat-label>
+      <mat-select [(ngModel)]="departamentosCalendarioSeleccionados" [ngModelOptions]="{ standalone: true }" multiple>
+        <mat-option *ngFor="let depto of departamentos" [value]="depto.id">{{ depto.nombre }}</mat-option>
+      </mat-select>
+      <mat-hint>Le da acceso solo a "Calendario" de esos departamentos, sin volverlo líder de nada más</mat-hint>
+    </mat-form-field>
+
     <!-- Solo trámites (marca asistencia en reloj biométrico físico) -->
     <label class="solo-tramites-field">
       <mat-checkbox formControlName="solo_tramites"></mat-checkbox>

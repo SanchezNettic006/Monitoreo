@@ -209,6 +209,30 @@ export class EmpleadoController {
     }
   }
 
+  // PUT /api/empleados/:id/calendario-extra - Departamentos cuyo calendario de
+  // descansos puede gestionar este empleado, sin ser líder (ver EncargadoCalendario)
+  async actualizarCalendarioExtra(req: AuthRequest, res: Response, next: NextFunction) {
+    try {
+      const { id } = req.params;
+      const { departamentoIds } = req.body;
+
+      if (!Array.isArray(departamentoIds)) {
+        throw new OperationalError(400, 'departamentoIds debe ser un arreglo');
+      }
+
+      const resultado = await empleadoService.actualizarCalendarioExtra(
+        parseInt(String(id)),
+        departamentoIds.map((d: any) => parseInt(String(d), 10)),
+      );
+
+      return res.status(200).json({
+        mensaje: resultado.mensaje,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // POST /api/empleados/:id/foto - Subir foto de perfil
   async subirFoto(req: AuthRequest, res: Response, next: NextFunction) {
     try {

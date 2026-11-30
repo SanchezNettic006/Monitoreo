@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { AppDataSource } from '@config/database';
 import { Usuario } from '@entities/Usuario';
+import { EncargadoCalendario } from '@entities/EncargadoCalendario';
 import { generateToken } from '@utils/jwt.utils';
 import { OperationalError } from '@middleware/errorHandler';
 import { notificacionService } from '@services/notificacion.service';
@@ -9,6 +10,7 @@ import { emailTemplates } from '@utils/emailTemplates';
 
 export class AuthService {
   private usuarioRepository = AppDataSource.getRepository(Usuario);
+  private encargadoCalendarioRepository = AppDataSource.getRepository(EncargadoCalendario);
 
   async login(email: string, password_hash: string) {
     // Buscar usuario
@@ -37,7 +39,7 @@ export class AuthService {
 
     return {
       token,
-      usuario: this.mapearPerfil(usuario),
+      usuario: await this.mapearPerfil(usuario),
     };
   }
 
@@ -51,7 +53,7 @@ export class AuthService {
       throw new OperationalError(404, 'Usuario no encontrado');
     }
 
-    return this.mapearPerfil(usuario);
+    return await this.mapearPerfil(usuario);
   }
 
   /**
@@ -105,7 +107,13 @@ export class AuthService {
   }
 
   /** Datos de perfil expuestos al frontend (login, /perfil, actualización de foto) */
-  private mapearPerfil(usuario: Usuario) {
+  private async mapearPerfil(usuario: Usuario) {
+    // Acceso puntual al calendario de descansos de uno o más departamentos,
+    // sin ser líder de nada más (ver EncargadoCalendario)
+    const tieneCalendarioExtra =
+      usuario.rol === 'empleado' &&
+      (await this.encargadoCalendarioRepository.count({ where: { usuario_id: usuario.id } })) > 0;
+
     return {
       id: usuario.id,
       email: usuario.email,
@@ -123,6 +131,7 @@ export class AuthService {
       // Marca entrada/salida en un reloj biométrico físico, no por esta app:
       // solo debe poder usar el módulo de Trámites
       solo_tramites: usuario.empleado?.solo_tramites ?? false,
+      tieneCalendarioExtra,
     };
   }
 }

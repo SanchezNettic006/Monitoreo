@@ -18,6 +18,8 @@ interface ItemNav {
   badge?: 'horasExtra' | 'tramites';
   /** Se oculta para empleados que marcan asistencia en reloj biométrico físico (solo usan Trámites) */
   ocultoSiSoloTramites?: boolean;
+  /** También visible para un empleado con acceso puntual al calendario de un departamento (sin ser líder) */
+  visibleConCalendarioExtra?: boolean;
 }
 
 interface GrupoNav {
@@ -57,7 +59,13 @@ export class SidebarComponent implements OnInit {
         { label: 'Registro', icono: 'place', ruta: '/asistencia', ocultoSiSoloTramites: true },
         { label: 'Mis horas', icono: 'schedule', ruta: '/mis-horas', ocultoSiSoloTramites: true },
         { label: 'Mi equipo', icono: 'groups', ruta: '/mi-equipo', roles: ['lider'] },
-        { label: 'Calendario', icono: 'event_available', ruta: '/mi-equipo-calendario', roles: ['admin', 'lider'] },
+        {
+          label: 'Calendario',
+          icono: 'event_available',
+          ruta: '/mi-equipo-calendario',
+          roles: ['admin', 'lider'],
+          visibleConCalendarioExtra: true,
+        },
         { label: 'Calendario laboral', icono: 'calendar_month', ruta: '/calendario', roles: ['admin'] },
       ],
     },
@@ -122,9 +130,14 @@ export class SidebarComponent implements OnInit {
     return this.authService.esSoloTramites();
   }
 
+  get tieneCalendarioExtra(): boolean {
+    return this.authService.tieneCalendarioExtra();
+  }
+
   /** Un ítem es visible si no exige rol, o si el usuario tiene alguno de los permitidos */
   visible(item: ItemNav): boolean {
     if (item.ocultoSiSoloTramites && this.esSoloTramites) return false;
+    if (item.visibleConCalendarioExtra && this.tieneCalendarioExtra) return true;
     if (!item.roles) return true;
     if (item.roles.includes('admin') && this.esAdmin) return true;
     if (item.roles.includes('lider') && this.esLider) return true;

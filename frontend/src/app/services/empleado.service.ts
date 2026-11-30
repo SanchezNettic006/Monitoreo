@@ -31,6 +31,8 @@ export interface Empleado {
   };
   /** Solo presente cuando el empleado es líder: departamentos que supervisa además del suyo */
   departamentosExtra?: { id: number; nombre: string }[];
+  /** Departamentos cuyo calendario de descansos puede gestionar, sin ser líder de nada más */
+  departamentosCalendario?: { id: number; nombre: string }[];
 }
 
 export interface EmpleadoResponse {
@@ -98,6 +100,14 @@ export class EmpleadoService {
    */
   actualizarDepartamentosExtra(id: number, departamentoIds: number[]): Observable<{ mensaje: string }> {
     return this.http.put<{ mensaje: string }>(`${this.apiUrl}/${id}/departamentos-extra`, { departamentoIds });
+  }
+
+  /**
+   * Reemplaza el conjunto de departamentos cuyo calendario de descansos puede
+   * gestionar este empleado, sin ser líder de nada más (ver EncargadoCalendario)
+   */
+  actualizarCalendarioExtra(id: number, departamentoIds: number[]): Observable<{ mensaje: string }> {
+    return this.http.put<{ mensaje: string }>(`${this.apiUrl}/${id}/calendario-extra`, { departamentoIds });
   }
 
   /**

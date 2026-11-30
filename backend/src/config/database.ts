@@ -25,6 +25,7 @@ import { Grupo } from '../entities/Grupo';
 import { AsignacionProyecto } from '../entities/AsignacionProyecto';
 import { LiderDepartamentoExtra } from '../entities/LiderDepartamentoExtra';
 import { DescansoEmpleado } from '../entities/DescansoEmpleado';
+import { EncargadoCalendario } from '../entities/EncargadoCalendario';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -53,6 +54,7 @@ export const AppDataSource = new DataSource({
     AsignacionProyecto,
     LiderDepartamentoExtra,
     DescansoEmpleado,
+    EncargadoCalendario,
   ],
   migrations: [path.join(__dirname, '../migrations/**/*.ts')],
   subscribers: [path.join(__dirname, '../subscribers/**/*.ts')],

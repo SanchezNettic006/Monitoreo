@@ -4,6 +4,7 @@ import { config } from '@config/env';
 import { AppDataSource } from '@config/database';
 import { Empleado } from '@entities/Empleado';
 import { LiderDepartamentoExtra } from '@entities/LiderDepartamentoExtra';
+import { EncargadoCalendario } from '@entities/EncargadoCalendario';
 import { OperationalError } from './errorHandler';
 
 export interface AuthRequest extends Request {
@@ -85,34 +86,74 @@ export const liderOAdminMiddleware = (
 };
 
 /**
- * Requiere que authMiddleware se haya ejecutado antes. Si el usuario es 'lider',
- * resuelve el departamento de su empleado asociado y lo deja en req.departamentoId,
- * para que los controladores fuercen ese filtro y el líder no pueda ver otros
- * departamentos aunque lo intente por query params. Para 'admin' no restringe nada.
+ * Requiere que authMiddleware se haya ejecutado antes; permite 'admin', 'lider',
+ * o un empleado normal al que se le dio acceso puntual al calendario de uno o
+ * más departamentos (ver encargado_calendario) — sin volverlo líder de nada.
+ */
+export const liderOAdminOEncargadoCalendarioMiddleware = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  if (req.user?.rol === 'admin' || req.user?.rol === 'lider') {
+    return next();
+  }
+
+  try {
+    const encargadoRepository = AppDataSource.getRepository(EncargadoCalendario);
+    const tieneAlguno = await encargadoRepository.count({ where: { usuario_id: req.userId } });
+    if (tieneAlguno === 0) {
+      return next(new OperationalError(403, 'No tienes permisos para realizar esta acción'));
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Requiere que authMiddleware se haya ejecutado antes. Resuelve en req.departamentoId
+ * los departamentos a los que debe restringirse el usuario, para que los controladores
+ * fuercen ese filtro aunque lo intenten evadir por query params:
+ * - 'admin': no restringe nada (queda undefined).
+ * - 'lider': su propio departamento + los que supervise como extra (lider_departamento_extra).
+ * - cualquier otro usuario: los departamentos de calendario que se le hayan asignado
+ *   puntualmente (ver encargado_calendario). Sin ninguno asignado, se rechaza.
  */
 export const cargarDepartamentoLider = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction,
 ) => {
-  if (req.user?.rol !== 'lider') {
+  if (req.user?.rol === 'admin') {
     return next();
   }
 
   try {
-    const empleadoRepository = AppDataSource.getRepository(Empleado);
-    const empleado = await empleadoRepository.findOne({
-      where: { usuario_id: req.userId },
-    });
+    if (req.user?.rol === 'lider') {
+      const empleadoRepository = AppDataSource.getRepository(Empleado);
+      const empleado = await empleadoRepository.findOne({
+        where: { usuario_id: req.userId },
+      });
 
-    if (!empleado || !empleado.departamento_id) {
-      return next(new OperationalError(403, 'Tu usuario líder no tiene un departamento asignado'));
+      if (!empleado || !empleado.departamento_id) {
+        return next(new OperationalError(403, 'Tu usuario líder no tiene un departamento asignado'));
+      }
+
+      const extraRepository = AppDataSource.getRepository(LiderDepartamentoExtra);
+      const extras = await extraRepository.find({ where: { usuario_id: req.userId } });
+
+      req.departamentoId = [empleado.departamento_id, ...extras.map((e) => e.departamento_id)];
+      return next();
     }
 
-    const extraRepository = AppDataSource.getRepository(LiderDepartamentoExtra);
-    const extras = await extraRepository.find({ where: { usuario_id: req.userId } });
+    const encargadoRepository = AppDataSource.getRepository(EncargadoCalendario);
+    const asignaciones = await encargadoRepository.find({ where: { usuario_id: req.userId } });
+    if (asignaciones.length === 0) {
+      return next(new OperationalError(403, 'No tienes departamentos de calendario asignados'));
+    }
 
-    req.departamentoId = [empleado.departamento_id, ...extras.map((e) => e.departamento_id)];
+    req.departamentoId = asignaciones.map((a) => a.departamento_id);
     next();
   } catch (error) {
     next(error);

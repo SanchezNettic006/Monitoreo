@@ -59,4 +59,10 @@ router.put('/:id/departamentos-extra', (req, res, next) =>
   controller.actualizarDepartamentosExtra(req, res, next),
 );
 
+// PUT /api/empleados/:id/calendario-extra - Departamentos cuyo calendario de
+// descansos puede gestionar este empleado, sin ser líder. Body: { departamentoIds: number[] }
+router.put('/:id/calendario-extra', (req, res, next) =>
+  controller.actualizarCalendarioExtra(req, res, next),
+);
+
 export default router;

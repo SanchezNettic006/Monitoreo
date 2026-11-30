@@ -4,6 +4,7 @@ import { Empleado } from '@entities/Empleado';
 import { Usuario } from '@entities/Usuario';
 import { RecordAsistencia } from '@entities/RecordAsistencia';
 import { LiderDepartamentoExtra } from '@entities/LiderDepartamentoExtra';
+import { EncargadoCalendario } from '@entities/EncargadoCalendario';
 import { OperationalError } from '@middleware/errorHandler';
 import { generarUsernameUnico, hashPassword } from '@utils/credenciales';
 import { hoyLocal } from '@utils/fecha.utils';
@@ -13,6 +14,7 @@ export class EmpleadoService {
   private usuarioRepository = AppDataSource.getRepository(Usuario);
   private recordRepository = AppDataSource.getRepository(RecordAsistencia);
   private liderDeptoExtraRepository = AppDataSource.getRepository(LiderDepartamentoExtra);
+  private encargadoCalendarioRepository = AppDataSource.getRepository(EncargadoCalendario);
 
   async obtenerEmpleado(id: number) {
     const empleado: any = await this.empleadoRepository.findOne({
@@ -33,6 +35,14 @@ export class EmpleadoService {
       });
       empleado.departamentosExtra = extras.map((e) => ({ id: e.departamento_id, nombre: e.departamento?.nombre }));
     }
+
+    // Departamentos de calendario asignados puntualmente (sin ser líder), para
+    // que el formulario de edición los pueda mostrar a cualquier empleado
+    const calendarioExtra = await this.encargadoCalendarioRepository.find({
+      where: { usuario_id: empleado.usuario_id },
+      relations: ['departamento'],
+    });
+    empleado.departamentosCalendario = calendarioExtra.map((e) => ({ id: e.departamento_id, nombre: e.departamento?.nombre }));
 
     return empleado;
   }
@@ -55,6 +65,30 @@ export class EmpleadoService {
     }
 
     return { mensaje: '✅ Departamentos adicionales actualizados' };
+  }
+
+  /**
+   * Reemplaza por completo el conjunto de departamentos cuyo calendario de
+   * descansos puede gestionar este empleado, sin que eso lo haga líder de
+   * nada más (ver EncargadoCalendario).
+   */
+  async actualizarCalendarioExtra(empleadoId: number, departamentoIds: number[]) {
+    const empleado = await this.empleadoRepository.findOne({ where: { id: empleadoId } });
+    if (!empleado) {
+      throw new OperationalError(404, 'Empleado no encontrado');
+    }
+
+    await this.encargadoCalendarioRepository.delete({ usuario_id: empleado.usuario_id });
+
+    const nuevos = departamentoIds.map((departamento_id) =>
+      this.encargadoCalendarioRepository.create({ usuario_id: empleado.usuario_id, departamento_id }),
+    );
+
+    if (nuevos.length) {
+      await this.encargadoCalendarioRepository.save(nuevos);
+    }
+
+    return { mensaje: '✅ Departamentos de calendario actualizados' };
   }
 
   async obtenerTodos(departamentoId?: number[]) {

@@ -64,6 +64,11 @@ export class FormularioEmpleadoComponent {
   // un empleado que ya es líder (necesita un id para guardar la relación).
   departamentosExtraSeleccionados: number[] = [];
 
+  // Departamentos cuyo calendario de descansos puede gestionar este empleado,
+  // sin ser líder de nada más (ej. su líder casi nunca está disponible).
+  // Solo aplica editando un empleado con rol 'empleado' (no líder, no admin).
+  departamentosCalendarioSeleccionados: number[] = [];
+
   constructor(
     private formBuilder: FormBuilder,
     private empleadoService: EmpleadoService,
@@ -92,6 +97,17 @@ export class FormularioEmpleadoComponent {
         next: (response) => {
           const empleado = response.data as Empleado;
           this.departamentosExtraSeleccionados = (empleado.departamentosExtra || []).map((d) => d.id);
+        },
+        error: () => {},
+      });
+    }
+
+    // Igual, pero para el calendario de descansos de un empleado normal (no líder)
+    if (this.editando && this.data?.usuario?.rol === 'empleado') {
+      this.empleadoService.obtenerPorId(this.data.id).subscribe({
+        next: (response) => {
+          const empleado = response.data as Empleado;
+          this.departamentosCalendarioSeleccionados = (empleado.departamentosCalendario || []).map((d) => d.id);
         },
         error: () => {},
       });
@@ -162,6 +178,11 @@ export class FormularioEmpleadoComponent {
     return this.departamentos.filter((d) => d.id !== propio);
   }
 
+  /** Solo para un empleado normal (no líder, no admin) ya creado: puede gestionar el calendario de otros departamentos sin ser líder */
+  get mostrarCalendarioExtra(): boolean {
+    return this.editando && this.form.get('rol')?.value === 'empleado';
+  }
+
   // Manejar selección de archivo
   onFotoSelected(event: any): void {
     const archivo = event.target.files[0];
@@ -223,6 +244,13 @@ export class FormularioEmpleadoComponent {
         if (this.editando && datos.rol === 'lider') {
           this.empleadoService.actualizarDepartamentosExtra(empleadoId, this.departamentosExtraSeleccionados).subscribe({
             error: (error) => console.error('Error al actualizar departamentos adicionales:', error),
+          });
+        }
+
+        // Calendario de descansos de otros departamentos, sin ser líder (solo aplica editando un empleado normal)
+        if (this.editando && datos.rol === 'empleado') {
+          this.empleadoService.actualizarCalendarioExtra(empleadoId, this.departamentosCalendarioSeleccionados).subscribe({
+            error: (error) => console.error('Error al actualizar calendario de departamentos:', error),
           });
         }
 
