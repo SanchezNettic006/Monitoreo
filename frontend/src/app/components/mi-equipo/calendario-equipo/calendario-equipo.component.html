@@ -30,8 +30,21 @@
       <span class="avatar">{{ inicialesEmpleadoSeleccionado }}</span>
       <mat-form-field appearance="fill" class="selector-empleado">
         <mat-label>Empleado</mat-label>
-        <mat-select [(ngModel)]="empleadoSeleccionadoId" (selectionChange)="cambiarEmpleado()">
-          <mat-option *ngFor="let empleado of empleados" [value]="empleado.id">{{ empleado.nombre }}</mat-option>
+        <mat-select
+          [(ngModel)]="empleadoSeleccionadoId"
+          (selectionChange)="cambiarEmpleado()"
+          (openedChange)="filtroEmpleado = ''"
+        >
+          <div class="select-buscador" (click)="$event.stopPropagation()">
+            <input
+              type="text"
+              [(ngModel)]="filtroEmpleado"
+              placeholder="Buscar empleado..."
+              (keydown)="$event.stopPropagation()"
+            />
+          </div>
+          <mat-option *ngFor="let empleado of empleadosFiltrados" [value]="empleado.id">{{ empleado.nombre }}</mat-option>
+          <mat-option *ngIf="empleadosFiltrados.length === 0" disabled>Sin resultados</mat-option>
         </mat-select>
       </mat-form-field>
     </div>

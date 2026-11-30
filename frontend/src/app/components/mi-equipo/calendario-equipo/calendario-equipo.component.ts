@@ -55,6 +55,7 @@ export class CalendarioEquipoComponent implements OnInit {
 
   empleados: EmpleadoEquipo[] = [];
   empleadoSeleccionadoId: number | null = null;
+  filtroEmpleado = '';
 
   hoy = new Date();
   anio = this.hoy.getFullYear();
@@ -94,6 +95,12 @@ export class CalendarioEquipoComponent implements OnInit {
         this.snackBar.open('Error al cargar los empleados de tu equipo', 'Cerrar', { duration: 3000 });
       },
     });
+  }
+
+  get empleadosFiltrados(): EmpleadoEquipo[] {
+    const termino = this.filtroEmpleado.trim().toLowerCase();
+    if (!termino) return this.empleados;
+    return this.empleados.filter((e) => e.nombre.toLowerCase().includes(termino));
   }
 
   get nombreMes(): string {
