@@ -4,7 +4,7 @@ import fs from 'fs';
 import { config } from '@config/env';
 
 // Crear carpeta uploads si no existe
-const uploadDir = path.join(process.cwd(), 'uploads');
+export const uploadDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }

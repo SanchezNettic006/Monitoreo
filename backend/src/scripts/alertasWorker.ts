@@ -1,6 +1,18 @@
 import { telegramService } from '@services/telegram.service';
 import { alertasService } from '@services/alertas.service';
+import { limpiezaService } from '@services/limpieza.service';
 import { config } from '@config/env';
+
+/** Limpieza de datos antiguos: corre una vez al día, cerca de la madrugada */
+const HORA_LIMPIEZA = { hora: 3, minuto: 0 };
+let ultimaLimpiezaDia: string | null = null;
+
+function yaPasoLaHora({ hora, minuto }: { hora: number; minuto: number }): boolean {
+  const ahora = new Date();
+  const objetivo = new Date();
+  objetivo.setHours(hora, minuto, 0, 0);
+  return ahora >= objetivo;
+}
 
 /**
  * Tareas programadas (CRON): alertas por Telegram (jornada sin cerrar,
@@ -17,6 +29,14 @@ export function inicializarAlertasTelegram() {
     alertasService.marcarAsistenciaAutomaticaSiFalta().catch((error) => {
       console.error('Error al marcar asistencia automática:', error);
     });
+
+    const hoyStr = new Date().toDateString();
+    if (yaPasoLaHora(HORA_LIMPIEZA) && ultimaLimpiezaDia !== hoyStr) {
+      ultimaLimpiezaDia = hoyStr;
+      limpiezaService.purgarDatosAntiguos().catch((error) => {
+        console.error('Error al purgar datos antiguos:', error);
+      });
+    }
   }, 15 * 60 * 1000);
 
   if (!config.telegram.botToken) {
