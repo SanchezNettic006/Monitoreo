@@ -707,6 +707,7 @@ export class ReportesService {
     empleadoId: number,
     fecha: string,
     datos: {
+      empleados: Empleado[];
       fechasConRegistro: Set<string>;
       diasEspeciales: DiaCalendario[];
       solicitudesAprobadas: SolicitudTramite[];
@@ -716,7 +717,7 @@ export class ReportesService {
     if (datos.fechasConRegistro.has(`${empleadoId}-${fecha}`)) return 'reportado';
 
     // Excepción puntual del líder/admin para esta persona y fecha: manda sobre
-    // cualquier otra regla (feriado, domingo, incluso una solicitud aprobada).
+    // cualquier otra regla (feriado, domingo/sábado, incluso una solicitud aprobada).
     // Sin excepción marcada, el día sigue el default de abajo.
     const ajuste = datos.descansos.find((d) => d.empleado_id === empleadoId && formatFechaLocal(d.fecha) === fecha);
     if (ajuste) return ajuste.trabaja ? 'pendiente' : 'justificado';
@@ -729,6 +730,13 @@ export class ReportesService {
     const [anio, mes, dia] = fecha.split('-').map(Number);
     const diaSemana = new Date(anio, mes - 1, dia).getDay();
     if (diaSemana === 0) return 'justificado';
+
+    // Sábado: justificado por defecto para quien tiene "Trabaja los sábados"
+    // desmarcado (líderes/admin), igual que el domingo para todos.
+    if (diaSemana === 6) {
+      const empleado = datos.empleados.find((e) => e.id === empleadoId);
+      if (empleado && empleado.trabaja_sabado === false) return 'justificado';
+    }
 
     const solicitud = datos.solicitudesAprobadas.find((s) => {
       if (s.empleado_id !== empleadoId) return false;

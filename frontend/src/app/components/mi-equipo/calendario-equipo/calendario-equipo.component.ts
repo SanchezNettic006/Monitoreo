@@ -172,6 +172,11 @@ export class CalendarioEquipoComponent implements OnInit {
   private defaultTrabajaEnFecha(fecha: string): boolean {
     if (this.diaSemanaDeFecha(fecha) === 6) return false;
     if (this.esFestivoParaEmpleado(fecha)) return false;
+    // Sábado: descansa por defecto para quien tiene "Trabaja los sábados" desmarcado (líderes/admin)
+    if (this.diaSemanaDeFecha(fecha) === 5) {
+      const empleado = this.empleados.find((e) => e.id === this.empleadoSeleccionadoId);
+      if (empleado && !empleado.trabaja_sabado) return false;
+    }
     return true;
   }
 

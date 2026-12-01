@@ -47,7 +47,7 @@ export class DescansoController {
 
       return res.status(200).json({
         exitoso: true,
-        data: empleados.map((e) => ({ id: e.id, nombre: `${e.nombre} ${e.apellido}` })),
+        data: empleados.map((e) => ({ id: e.id, nombre: `${e.nombre} ${e.apellido}`, trabaja_sabado: e.trabaja_sabado })),
       });
     } catch (error) {
       next(error);

@@ -7,6 +7,7 @@ import { environment } from '../../environments/environment';
 export interface EmpleadoEquipo {
   id: number;
   nombre: string;
+  trabaja_sabado: boolean;
 }
 
 export interface DescansoEmpleado {
