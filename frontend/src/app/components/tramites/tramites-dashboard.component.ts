@@ -303,7 +303,12 @@ interface Resumen {
 
         ::ng-deep .mat-mdc-tab-label-content {
           padding: 0 16px;
-          color: #8fa98f;
+        }
+
+        // Material fija el color directo en .mdc-tab__text-label (no basta con
+        // colorear el contenedor .mat-mdc-tab-label-content, que solo lo envuelve)
+        ::ng-deep .mdc-tab__text-label {
+          color: #8fa98f !important;
         }
 
         ::ng-deep .mat-mdc-tab-body-wrapper {
@@ -315,7 +320,7 @@ interface Resumen {
         }
 
         ::ng-deep .mdc-tab--active .mdc-tab__text-label {
-          color: #94c120;
+          color: #94c120 !important;
           font-weight: 600;
         }
       }
