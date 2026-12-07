@@ -285,8 +285,9 @@ export class SolicitudService {
   }
 
   /**
-   * RRHH sube/reemplaza la boleta de pago de una solicitud de vacaciones ya
-   * aprobada (distinto del comprobante que sube el propio colaborador al crearla)
+   * RRHH sube/reemplaza un documento (boleta, constancia, etc.) de cualquier
+   * solicitud ya aprobada — distinto del comprobante que sube el propio
+   * colaborador al crearla.
    */
   async subirBoletaVacaciones(
     solicitudId: number,
@@ -307,10 +308,6 @@ export class SolicitudService {
       !departamentoIdRestringido.includes(solicitud.empleado?.departamento_id!)
     ) {
       throw new OperationalError(403, 'No tienes permisos para gestionar solicitudes de otro departamento');
-    }
-
-    if (solicitud.tipo !== 'vacaciones') {
-      throw new OperationalError(400, 'Solo se puede subir boleta a solicitudes de vacaciones');
     }
 
     if (solicitud.estado !== 'aprobada') {

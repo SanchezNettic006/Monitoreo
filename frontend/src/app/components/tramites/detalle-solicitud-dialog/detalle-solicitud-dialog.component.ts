@@ -11,8 +11,8 @@ import { environment } from '../../../../environments/environment';
 
 /**
  * Detalle de una solicitud: info completa, el comprobante que subió el
- * colaborador (si hay), y, solo para vacaciones ya aprobadas, la boleta de
- * pago que sube/reemplaza RRHH (distinta del comprobante del colaborador).
+ * colaborador (si hay), y, para cualquier solicitud ya aprobada, el documento
+ * que sube/reemplaza RRHH (distinto del comprobante del colaborador).
  */
 @Component({
   selector: 'app-detalle-solicitud-dialog',
@@ -46,22 +46,22 @@ import { environment } from '../../../../environments/environment';
           </a>
         </div>
 
-        <div class="adjunto-section" *ngIf="esVacacionAprobada">
-          <h3>Boleta de vacaciones (RRHH)</h3>
+        <div class="adjunto-section" *ngIf="solicitud.estado === 'aprobada'">
+          <h3>Documento de RRHH</h3>
 
           <div *ngIf="solicitud.url_boleta_vacaciones" class="boleta-actual">
             <a [href]="urlArchivo(solicitud.url_boleta_vacaciones)" target="_blank" class="adjunto-link">
-              <img *ngIf="!esPdf(solicitud.url_boleta_vacaciones)" [src]="urlArchivo(solicitud.url_boleta_vacaciones)" alt="Boleta" />
+              <img *ngIf="!esPdf(solicitud.url_boleta_vacaciones)" [src]="urlArchivo(solicitud.url_boleta_vacaciones)" alt="Documento" />
               <span *ngIf="esPdf(solicitud.url_boleta_vacaciones)" class="pdf-link"><mat-icon>picture_as_pdf</mat-icon> Ver PDF</span>
             </a>
           </div>
-          <p *ngIf="!solicitud.url_boleta_vacaciones" class="sin-boleta">Todavía no se ha subido la boleta.</p>
+          <p *ngIf="!solicitud.url_boleta_vacaciones" class="sin-boleta">Todavía no se ha subido ningún documento.</p>
 
           <input type="file" #boletaInput accept="image/*,application/pdf" (change)="onBoletaSeleccionada($event)" style="display: none" />
           <button type="button" mat-stroked-button color="primary" (click)="boletaInput.click()" [disabled]="subiendo">
             <mat-spinner *ngIf="subiendo" diameter="18"></mat-spinner>
             <mat-icon *ngIf="!subiendo">upload_file</mat-icon>
-            {{ solicitud.url_boleta_vacaciones ? 'Reemplazar boleta' : 'Subir boleta' }}
+            {{ solicitud.url_boleta_vacaciones ? 'Reemplazar documento' : 'Subir documento' }}
           </button>
         </div>
       </mat-dialog-content>
@@ -167,10 +167,6 @@ export class DetalleSolicitudDialogComponent {
     this.solicitud = data.solicitud;
   }
 
-  get esVacacionAprobada(): boolean {
-    return this.solicitud.tipo === 'vacaciones' && this.solicitud.estado === 'aprobada';
-  }
-
   get estadoLabel(): string {
     const labels: { [key: string]: string } = {
       pendiente: 'Pendiente',
@@ -203,11 +199,11 @@ export class DetalleSolicitudDialogComponent {
       next: (solicitudActualizada) => {
         this.solicitud = solicitudActualizada;
         this.subiendo = false;
-        this.snackBar.open('✅ Boleta subida', 'Cerrar', { duration: 2500 });
+        this.snackBar.open('✅ Documento subido', 'Cerrar', { duration: 2500 });
       },
       error: (error) => {
         this.subiendo = false;
-        this.snackBar.open(error.error?.mensaje || 'Error al subir la boleta', 'Cerrar', { duration: 3000 });
+        this.snackBar.open(error.error?.mensaje || 'Error al subir el documento', 'Cerrar', { duration: 3000 });
       },
     });
   }

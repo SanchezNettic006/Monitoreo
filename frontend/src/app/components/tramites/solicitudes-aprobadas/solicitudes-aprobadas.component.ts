@@ -130,12 +130,8 @@ interface MesComparacion {
           <ng-container matColumnDef="acciones">
             <th mat-header-cell *matHeaderCellDef>Acciones</th>
             <td mat-cell *matCellDef="let element">
-              <button
-                mat-icon-button
-                [matTooltip]="element.tipo === 'vacaciones' ? 'Ver detalles / subir boleta' : 'Ver detalles'"
-                (click)="verDetalles(element)"
-              >
-                <mat-icon>{{ element.tipo === 'vacaciones' ? 'receipt_long' : 'visibility' }}</mat-icon>
+              <button mat-icon-button matTooltip="Ver detalles / subir documento" (click)="verDetalles(element)">
+                <mat-icon>receipt_long</mat-icon>
               </button>
               <button mat-icon-button matTooltip="Reprogramar fecha" (click)="reprogramar(element)">
                 <mat-icon>event_repeat</mat-icon>
