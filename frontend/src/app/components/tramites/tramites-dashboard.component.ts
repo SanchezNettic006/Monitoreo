@@ -276,7 +276,7 @@ interface Resumen {
 
         .stat-label {
           font-size: 12px;
-          color: #8fa98f;
+          color: #c3d4c0 !important;
           text-transform: uppercase;
           font-weight: 600;
         }
@@ -284,7 +284,7 @@ interface Resumen {
         .stat-value {
           font-size: 24px;
           font-weight: 700;
-          color: #94c120;
+          color: #94c120 !important;
         }
       }
 
