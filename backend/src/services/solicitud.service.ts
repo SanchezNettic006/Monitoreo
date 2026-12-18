@@ -10,7 +10,7 @@ import { emailTemplates } from '@utils/emailTemplates';
 import { config } from '@config/env';
 import { OperationalError } from '@middleware/errorHandler';
 import { telegramService } from '@services/telegram.service';
-import { contarDiasVacaciones, hoyLocal } from '@utils/fecha.utils';
+import { contarDiasVacaciones, hoyLocal, formatFechaLocal } from '@utils/fecha.utils';
 
 interface CrearSolicitudDTO {
   empleado_id: number;
@@ -583,11 +583,25 @@ export class SolicitudService {
       .filter((s) => new Date(s.fecha_inicio) >= fechaCorteUsados)
       .reduce((sum, s) => sum + (parseFloat(s.dias_solicitados as any) || 0), 0);
 
+    // Desglose por período (igual a como RRHH lo lleva a mano): los días
+    // usados se descuentan primero del saldo de períodos ya cerrados, y solo
+    // si no alcanza, del período actual que sigue corriendo (FIFO, sin
+    // importar en qué fecha exacta se tomó la vacación).
+    const consumidoDeAnterior = Math.min(saldoCerrado, diasUsados);
+    const saldoPeriodoAnterior = Math.max(0, Math.round(saldoCerrado - consumidoDeAnterior));
+    const acumuladoPeriodoActual = Math.max(
+      0,
+      Math.round(diasAcumuladosPeriodoActual - (diasUsados - consumidoDeAnterior)),
+    );
+
     return {
       cupoAnual,
       diasAcumulados: Math.round(diasAcumuladosPeriodoActual),
       diasUsados,
       diasDisponibles: Math.max(0, Math.round(saldoCerrado + diasAcumuladosPeriodoActual - diasUsados)),
+      saldoPeriodoAnterior,
+      acumuladoPeriodoActual,
+      fechaInicioPeriodoActual: formatFechaLocal(fechaBase),
     };
   }
 
@@ -614,7 +628,8 @@ export class SolicitudService {
       .andWhere('solicitud.estado = :estado', { estado: 'aprobada' })
       .getMany();
 
-    const { cupoAnual, diasUsados, diasDisponibles } = this.calcularSaldoDeEmpleado(empleado, solicitudesAprobadas);
+    const { cupoAnual, diasUsados, diasDisponibles, saldoPeriodoAnterior, acumuladoPeriodoActual, fechaInicioPeriodoActual } =
+      this.calcularSaldoDeEmpleado(empleado, solicitudesAprobadas);
 
     return {
       empleadoId,
@@ -622,6 +637,9 @@ export class SolicitudService {
       cupoAnual,
       diasUsados,
       diasDisponibles,
+      saldoPeriodoAnterior,
+      acumuladoPeriodoActual,
+      fechaInicioPeriodoActual,
       fechaIngreso: empleado.fecha_ingreso || null,
     };
   }
@@ -662,11 +680,14 @@ export class SolicitudService {
     const hoy = new Date();
 
     return empleados.map((empleado) => {
-      const { cupoAnual, diasUsados, diasDisponibles } = this.calcularSaldoDeEmpleado(
-        empleado,
-        solicitudesPorEmpleado.get(empleado.id) || [],
-        hoy,
-      );
+      const {
+        cupoAnual,
+        diasUsados,
+        diasDisponibles,
+        saldoPeriodoAnterior,
+        acumuladoPeriodoActual,
+        fechaInicioPeriodoActual,
+      } = this.calcularSaldoDeEmpleado(empleado, solicitudesPorEmpleado.get(empleado.id) || [], hoy);
       return {
         empleadoId: empleado.id,
         nombre: `${empleado.nombre} ${empleado.apellido}`,
@@ -675,6 +696,9 @@ export class SolicitudService {
         cupoAnual,
         diasUsados,
         diasDisponibles,
+        saldoPeriodoAnterior,
+        acumuladoPeriodoActual,
+        fechaInicioPeriodoActual,
         fechaIngreso: empleado.fecha_ingreso || null,
       };
     });

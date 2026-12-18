@@ -58,6 +58,12 @@ export interface SaldoVacaciones {
   cupoAnual: number;
   diasUsados: number;
   diasDisponibles: number;
+  /** Saldo de períodos ya cerrados (todo lo anterior al período actual) */
+  saldoPeriodoAnterior: number;
+  /** Acumulado del período actual (desde el último aniversario hasta hoy) */
+  acumuladoPeriodoActual: number;
+  /** Fecha de inicio del período actual ('YYYY-MM-DD') */
+  fechaInicioPeriodoActual: string;
   fechaIngreso: string | null;
 }
 

@@ -242,3 +242,13 @@ $superficie: #182d19;
     color: $rojo-claro;
   }
 }
+
+.badge-vacaciones-btn {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+}

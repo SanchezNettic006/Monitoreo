@@ -16,6 +16,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { SolicitudService, SaldoVacacionesEmpleado } from '../../services/solicitud.service';
 import { EmpleadoService, Empleado } from '../../services/empleado.service';
 import { FormularioEmpleadoComponent } from '../formulario-empleado/formulario-empleado.component';
+import { DesgloseVacacionesDialogComponent } from '../shared/desglose-vacaciones-dialog/desglose-vacaciones-dialog.component';
 import { AuthService } from '../../services/auth.service';
 import { ExportarExcelService } from '../../services/exportar-excel.service';
 
@@ -122,6 +123,13 @@ export class ListadoEmpleadosComponent implements OnInit {
       error: () => {
         this.saldosVacacionesPorEmpleado = {};
       },
+    });
+  }
+
+  verDesgloseVacaciones(empleado: Empleado, saldo: SaldoVacacionesEmpleado): void {
+    this.dialog.open(DesgloseVacacionesDialogComponent, {
+      data: { nombre: `${empleado.nombre} ${empleado.apellido}`, saldo },
+      width: '420px',
     });
   }
 

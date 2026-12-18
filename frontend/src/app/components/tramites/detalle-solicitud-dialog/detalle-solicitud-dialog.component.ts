@@ -5,8 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDialog } from '@angular/material/dialog';
 import { SolicitudService, Solicitud } from '../../../services/solicitud.service';
 import { TipoTramitePipe } from '../../../pipes/tipo-tramite.pipe';
+import { DesgloseVacacionesDialogComponent } from '../../shared/desglose-vacaciones-dialog/desglose-vacaciones-dialog.component';
 import { environment } from '../../../../environments/environment';
 
 /**
@@ -37,6 +39,19 @@ import { environment } from '../../../../environments/environment';
           <p><strong>Motivo:</strong> {{ solicitud.motivo || '-' }}</p>
           <p *ngIf="solicitud.observacion_admin"><strong>Observación:</strong> {{ solicitud.observacion_admin }}</p>
         </div>
+
+        <button
+          type="button"
+          mat-stroked-button
+          *ngIf="solicitud.tipo === 'vacaciones'"
+          class="ver-desglose-btn"
+          (click)="verDesgloseVacaciones()"
+          [disabled]="cargandoSaldo"
+        >
+          <mat-spinner *ngIf="cargandoSaldo" diameter="18"></mat-spinner>
+          <mat-icon *ngIf="!cargandoSaldo">pie_chart</mat-icon>
+          Ver desglose de vacaciones
+        </button>
 
         <div class="adjunto-section" *ngIf="solicitud.url_foto">
           <h3>Comprobante del colaborador</h3>
@@ -146,6 +161,12 @@ import { environment } from '../../../../environments/environment';
         color: #777;
         font-size: 13px;
       }
+      .ver-desglose-btn {
+        margin-top: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
       mat-dialog-actions {
         padding: 20px 0 0 0;
         border-top: 1px solid #e0e0e0;
@@ -157,11 +178,13 @@ import { environment } from '../../../../environments/environment';
 export class DetalleSolicitudDialogComponent {
   solicitud: Solicitud;
   subiendo = false;
+  cargandoSaldo = false;
 
   constructor(
     public dialogRef: MatDialogRef<DetalleSolicitudDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { solicitud: Solicitud },
     private solicitudService: SolicitudService,
+    private dialog: MatDialog,
     private snackBar: MatSnackBar,
   ) {
     this.solicitud = data.solicitud;
@@ -204,6 +227,23 @@ export class DetalleSolicitudDialogComponent {
       error: (error) => {
         this.subiendo = false;
         this.snackBar.open(error.error?.mensaje || 'Error al subir el documento', 'Cerrar', { duration: 3000 });
+      },
+    });
+  }
+
+  verDesgloseVacaciones(): void {
+    this.cargandoSaldo = true;
+    this.solicitudService.obtenerSaldoVacaciones(this.solicitud.empleado_id).subscribe({
+      next: (saldo) => {
+        this.cargandoSaldo = false;
+        this.dialog.open(DesgloseVacacionesDialogComponent, {
+          data: { nombre: `${this.solicitud.empleado?.nombre} ${this.solicitud.empleado?.apellido}`, saldo },
+          width: '420px',
+        });
+      },
+      error: () => {
+        this.cargandoSaldo = false;
+        this.snackBar.open('Error al cargar el saldo de vacaciones', 'Cerrar', { duration: 3000 });
       },
     });
   }

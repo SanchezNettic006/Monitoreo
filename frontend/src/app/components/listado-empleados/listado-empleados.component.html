@@ -117,13 +117,15 @@
             <th mat-header-cell *matHeaderCellDef>Vacaciones</th>
             <td mat-cell *matCellDef="let empleado">
               <ng-container *ngIf="saldosVacacionesPorEmpleado[empleado.id] as saldo; else sinSaldo">
-                <span
-                  class="badge-vacaciones"
+                <button
+                  type="button"
+                  class="badge-vacaciones badge-vacaciones-btn"
                   [class.bajo]="saldo.diasDisponibles <= 3"
-                  [title]="saldo.diasUsados + ' días usados de ' + saldo.cupoAnual + ' (' + saldo.anio + ')'"
+                  [title]="saldo.diasUsados + ' días usados de ' + saldo.cupoAnual + ' (' + saldo.anio + ') — clic para ver el desglose'"
+                  (click)="verDesgloseVacaciones(empleado, saldo)"
                 >
                   {{ saldo.diasDisponibles }}/{{ saldo.cupoAnual }} días
-                </span>
+                </button>
               </ng-container>
               <ng-template #sinSaldo>-</ng-template>
             </td>
