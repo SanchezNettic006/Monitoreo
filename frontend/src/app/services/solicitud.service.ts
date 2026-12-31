@@ -82,11 +82,20 @@ export class SolicitudService {
 
   constructor(private http: HttpClient) {}
 
+  /** 'YYYY-MM-DD' en hora local, sin pasar por UTC (evita que el día se corra) */
+  private aFechaLocal(fecha: Date): string {
+    const y = fecha.getFullYear();
+    const m = String(fecha.getMonth() + 1).padStart(2, '0');
+    const d = String(fecha.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
   private aFormData(datos: Partial<Solicitud>, foto: File): FormData {
     const formData = new FormData();
     Object.entries(datos).forEach(([clave, valor]) => {
       if (valor !== null && valor !== undefined) {
-        formData.append(clave, String(valor));
+        const texto = valor instanceof Date ? this.aFechaLocal(valor) : String(valor);
+        formData.append(clave, texto);
       }
     });
     formData.append('foto', foto, foto.name);
